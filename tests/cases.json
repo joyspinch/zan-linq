@@ -1,0 +1,107 @@
+{
+  "cs_projection": {
+    "arc": true,
+    "out": "tests/conformance/cs_projection.out",
+    "src": "tests/conformance/cs_projection.zan"
+  },
+  "escape_managed_linq_fusion": {
+    "arc": true,
+    "out": "tests/conformance/escape_managed_linq_fusion.out",
+    "src": "tests/conformance/escape_managed_linq_fusion.zan"
+  },
+  "generic_inferred_method_inst": {
+    "arc": true,
+    "out": "tests/conformance/generic_inferred_method_inst.out",
+    "src": "tests/conformance/generic_inferred_method_inst.zan"
+  },
+  "generics_linq": {
+    "arc": true,
+    "out": "tests/conformance/generics_linq.out",
+    "src": "tests/conformance/generics_linq.zan"
+  },
+  "generics_uniform_repr": {
+    "arc": true,
+    "out": "tests/conformance/generics_uniform_repr.out",
+    "src": "tests/conformance/generics_uniform_repr.zan"
+  },
+  "lambda_stmt_overload": {
+    "arc": true,
+    "out": "tests/conformance/lambda_stmt_overload.out",
+    "src": "tests/conformance/lambda_stmt_overload.zan"
+  },
+  "linq_and_zandb_opt": {
+    "arc": true,
+    "out": "tests/conformance/linq_and_zandb_opt.out",
+    "src": "tests/conformance/linq_and_zandb_opt.zan"
+  },
+  "linq_chained": {
+    "arc": true,
+    "out": "tests/conformance/linq_chained.out",
+    "src": "tests/conformance/linq_chained.zan"
+  },
+  "linq_csharp_overloads": {
+    "arc": true,
+    "out": "tests/conformance/linq_csharp_overloads.out",
+    "src": "tests/conformance/linq_csharp_overloads.zan"
+  },
+  "linq_equality": {
+    "arc": true,
+    "out": "tests/conformance/linq_equality.out",
+    "src": "tests/conformance/linq_equality.zan"
+  },
+  "linq_extended": {
+    "arc": true,
+    "out": "tests/conformance/linq_extended.out",
+    "src": "tests/conformance/linq_extended.zan"
+  },
+  "linq_modern_operators": {
+    "arc": true,
+    "out": "tests/conformance/linq_modern_operators.out",
+    "src": "tests/conformance/linq_modern_operators.zan"
+  },
+  "linq_nested_fusion_hoist": {
+    "arc": true,
+    "out": "tests/conformance/linq_nested_fusion_hoist.out",
+    "src": "tests/conformance/linq_nested_fusion_hoist.zan"
+  },
+  "linq_orm_deep_hardening": {
+    "arc": true,
+    "out": "tests/conformance/linq_orm_deep_hardening.out",
+    "src": "tests/conformance/linq_orm_deep_hardening.zan"
+  },
+  "linq_perf_semantics": {
+    "arc": true,
+    "out": "tests/conformance/linq_perf_semantics.out",
+    "src": "tests/conformance/linq_perf_semantics.zan"
+  },
+  "linq_query_clauses": {
+    "arc": true,
+    "out": "tests/conformance/linq_query_clauses.out",
+    "src": "tests/conformance/linq_query_clauses.zan"
+  },
+  "linq_query_hardening": {
+    "arc": true,
+    "out": "tests/conformance/linq_query_hardening.out",
+    "src": "tests/conformance/linq_query_hardening.zan"
+  },
+  "linq_value_select_chain": {
+    "arc": true,
+    "out": "tests/conformance/linq_value_select_chain.out",
+    "src": "tests/conformance/linq_value_select_chain.zan"
+  },
+  "stream_foreach": {
+    "arc": true,
+    "out": "tests/conformance/stream_foreach.out",
+    "src": "tests/conformance/stream_foreach.zan"
+  },
+  "stream_operations": {
+    "arc": true,
+    "out": "tests/conformance/stream_operations.out",
+    "src": "tests/conformance/stream_operations.zan"
+  },
+  "value_enumerable": {
+    "arc": true,
+    "out": "tests/conformance/value_enumerable.out",
+    "src": "tests/conformance/value_enumerable.zan"
+  }
+}
