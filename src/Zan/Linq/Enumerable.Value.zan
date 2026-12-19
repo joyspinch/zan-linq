@@ -31,16 +31,26 @@ internal class ValueCallbacks {
         return value;
     }
 
-    // 组合查询可以重复求值。只在调用前一段时取版本，不能沿用创建查询时的版本。
+    // 组合查询可以重复求值。若前一段回调修改了源列表，跳过后一段并交由外层迭代的 CheckVersion 抛出异常。
     public static Predicate<T> Combine<T>(List<T> src, Predicate<T> first, Predicate<T> next) {
         if (src == null || first == null || next == null) { return null; }
-        Predicate<T> both = (T item) => ValueCallbacks.Matches<T>(src, src.GetVersion(), first, item) && next(item);
+        Predicate<T> both = (T item) => {
+            int version = src.GetVersion();
+            bool match = first(item);
+            if (src.GetVersion() != version) { return false; }
+            return match && next(item);
+        };
         return both;
     }
 
     public static Selector<T, S> Compose<T, R, S>(List<T> src, Selector<T, R> first, Selector<R, S> next) {
         if (src == null || first == null || next == null) { return null; }
-        Selector<T, S> both = (T item) => next(ValueCallbacks.Project<T, R>(src, src.GetVersion(), first, item));
+        Selector<T, S> both = (T item) => {
+            int version = src.GetVersion();
+            R mid = first(item);
+            if (src.GetVersion() != version) { S empty = 0; return empty; }
+            return next(mid);
+        };
         return both;
     }
 }
