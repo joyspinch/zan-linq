@@ -384,12 +384,28 @@ public partial class Enumerable {
         return Enumerable.MergeSortInt<T>(src, key, 1);
     }
 
+    public static List<T> OrderBy<T>(this List<T> src, LongKeySelector<T> key) {
+        return Enumerable.MergeSortLong<T>(src, key, false);
+    }
+
     public static List<T> OrderBy<T>(this List<T> src, KeySelector<T> key1, KeySelector<T> key2) {
         return Enumerable.MergeSortInt2<T>(src, key1, key2);
     }
 
     public static List<T> OrderByDescending<T>(this List<T> src, KeySelector<T> key) {
         return Enumerable.MergeSortInt<T>(src, key, -1);
+    }
+
+    public static List<T> OrderByDescending<T>(this List<T> src, LongKeySelector<T> key) {
+        return Enumerable.MergeSortLong<T>(src, key, true);
+    }
+
+    public static List<T> OrderByLong<T>(this List<T> src, LongKeySelector<T> key) {
+        return Enumerable.MergeSortLong<T>(src, key, false);
+    }
+
+    public static List<T> OrderByLongDescending<T>(this List<T> src, LongKeySelector<T> key) {
+        return Enumerable.MergeSortLong<T>(src, key, true);
     }
 
     public static List<T> OrderByStr<T>(this List<T> src, StrKeySelector<T> key) {
@@ -434,6 +450,19 @@ public partial class Enumerable {
             Enumerable.CheckVersion<T>(src, version);
         }
         return Enumerable.OrderedCopy<T>(src, OrderIndex.Numeric(keys, null, sign < 0));
+    }
+
+    public static List<T> MergeSortLong<T>(List<T> src, LongKeySelector<T> key, bool desc) {
+        if (src == null || src.Count < 2) { return Enumerable.ToList<T>(src); }
+        if (key == null) { throw new ArgumentException("Missing sort key selector"); }
+        int n = src.Count;
+        int version = src.GetVersion();
+        long[] keys = new long[n];
+        for (int i = 0; i < n; i++) {
+            keys[i] = key(src[i]);
+            Enumerable.CheckVersion<T>(src, version);
+        }
+        return Enumerable.OrderedCopy<T>(src, OrderIndex.Numeric(null, keys, desc));
     }
 
     public static List<T> MergeSortInt2<T>(List<T> src, KeySelector<T> key1, KeySelector<T> key2) {

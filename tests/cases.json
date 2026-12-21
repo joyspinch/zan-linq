@@ -54,6 +54,11 @@
     "out": "tests/conformance/linq_extended.out",
     "src": "tests/conformance/linq_extended.zan"
   },
+  "linq_long_keys_and_value_sum": {
+    "arc": true,
+    "out": "tests/conformance/linq_long_keys_and_value_sum.out",
+    "src": "tests/conformance/linq_long_keys_and_value_sum.zan"
+  },
   "linq_modern_operators": {
     "arc": true,
     "out": "tests/conformance/linq_modern_operators.out",

@@ -17,6 +17,16 @@ public partial class Enumerable {
         return total;
     }
 
+    // 64 位整数序列的和。
+    public static long Sum(this List<long> src) {
+        if (src == null) { return 0L; }
+        long total = 0L;
+        for (int i = 0; i < src.Count; i = i + 1) {
+            total = total + src[i];
+        }
+        return total;
+    }
+
     // double 序列的和（SumNum 的 C# 风格重载；
     // 由接收者的元素类型选择该重载）。
     public static double Sum(this List<double> src) {
@@ -51,6 +61,23 @@ public partial class Enumerable {
         return total;
     }
 
+    // 序列上 64 位整数键之和。
+    public static long Sum<T>(this List<T> src, LongKeySelector<T> key) {
+        return Enumerable.SumLong<T>(src, key);
+    }
+
+    public static long SumLong<T>(this List<T> src, LongKeySelector<T> key) {
+        if (src == null || key == null) { return 0L; }
+        long total = 0L;
+        int n = src.Count;
+        int version = src.GetVersion();
+        for (int i = 0; i < n; i++) {
+            total = total + key(src[i]);
+            Enumerable.CheckVersion<T>(src, version);
+        }
+        return total;
+    }
+
     // 序列上 double 键之和。
     public static double SumNum<T>(this List<T> src, NumKeySelector<T> key) {
         if (src == null || key == null) { return 0.0; }
@@ -68,6 +95,16 @@ public partial class Enumerable {
     public static int Min(this List<int> src) {
         if (src == null || src.Count == 0) { return 0; }
         int m = src[0];
+        for (int i = 1; i < src.Count; i = i + 1) {
+            if (src[i] < m) { m = src[i]; }
+        }
+        return m;
+    }
+
+    // 64 位整数序列的最小值（为空时为 0）。
+    public static long Min(this List<long> src) {
+        if (src == null || src.Count == 0) { return 0L; }
+        long m = src[0];
         for (int i = 1; i < src.Count; i = i + 1) {
             if (src[i] < m) { m = src[i]; }
         }
@@ -108,10 +145,38 @@ public partial class Enumerable {
         return m;
     }
 
+    public static long Min<T>(this List<T> src, LongKeySelector<T> key) {
+        return Enumerable.MinLong<T>(src, key);
+    }
+
+    public static long MinLong<T>(this List<T> src, LongKeySelector<T> key) {
+        if (src == null || key == null || src.Count == 0) { return 0L; }
+        int n = src.Count;
+        int version = src.GetVersion();
+        long m = key(src[0]);
+        Enumerable.CheckVersion<T>(src, version);
+        for (int i = 1; i < n; i++) {
+            long k = key(src[i]);
+            Enumerable.CheckVersion<T>(src, version);
+            if (k < m) { m = k; }
+        }
+        return m;
+    }
+
     // 整数序列的最大值（为空时为 0）。
     public static int Max(this List<int> src) {
         if (src == null || src.Count == 0) { return 0; }
         int m = src[0];
+        for (int i = 1; i < src.Count; i = i + 1) {
+            if (src[i] > m) { m = src[i]; }
+        }
+        return m;
+    }
+
+    // 64 位整数序列的最大值（为空时为 0）。
+    public static long Max(this List<long> src) {
+        if (src == null || src.Count == 0) { return 0L; }
+        long m = src[0];
         for (int i = 1; i < src.Count; i = i + 1) {
             if (src[i] > m) { m = src[i]; }
         }
@@ -146,6 +211,24 @@ public partial class Enumerable {
         Enumerable.CheckVersion<T>(src, version);
         for (int i = 1; i < n; i++) {
             int k = key(src[i]);
+            Enumerable.CheckVersion<T>(src, version);
+            if (k > m) { m = k; }
+        }
+        return m;
+    }
+
+    public static long Max<T>(this List<T> src, LongKeySelector<T> key) {
+        return Enumerable.MaxLong<T>(src, key);
+    }
+
+    public static long MaxLong<T>(this List<T> src, LongKeySelector<T> key) {
+        if (src == null || key == null || src.Count == 0) { return 0L; }
+        int n = src.Count;
+        int version = src.GetVersion();
+        long m = key(src[0]);
+        Enumerable.CheckVersion<T>(src, version);
+        for (int i = 1; i < n; i++) {
+            long k = key(src[i]);
             Enumerable.CheckVersion<T>(src, version);
             if (k > m) { m = k; }
         }
@@ -521,6 +604,36 @@ public partial class Enumerable {
         for (int i = 0; i < n; i++) {
             T item = src[i];
             string k = keySel(item);
+            Enumerable.CheckVersion<T>(src, version);
+            V value = valSel(item);
+            Enumerable.CheckVersion<T>(src, version);
+            dict[k] = value;
+        }
+        return dict;
+    }
+
+    public static Dict<long, T> ToDictLong<T>(this List<T> src, LongKeySelector<T> keySel) {
+        Dict<long, T> dict = new Dict<long, T>();
+        if (src == null || keySel == null) { return dict; }
+        int n = src.Count;
+        int version = src.GetVersion();
+        for (int i = 0; i < n; i++) {
+            T item = src[i];
+            long k = keySel(item);
+            Enumerable.CheckVersion<T>(src, version);
+            dict[k] = item;
+        }
+        return dict;
+    }
+
+    public static Dict<long, V> ToDictLong<T, V>(this List<T> src, LongKeySelector<T> keySel, Selector<T, V> valSel) {
+        Dict<long, V> dict = new Dict<long, V>();
+        if (src == null || keySel == null || valSel == null) { return dict; }
+        int n = src.Count;
+        int version = src.GetVersion();
+        for (int i = 0; i < n; i++) {
+            T item = src[i];
+            long k = keySel(item);
             Enumerable.CheckVersion<T>(src, version);
             V value = valSel(item);
             Enumerable.CheckVersion<T>(src, version);

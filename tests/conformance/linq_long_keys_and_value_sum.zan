@@ -1,0 +1,45 @@
+using System;
+using System.Collections.Generic;
+using Zan.Linq;
+
+class OrderEntry {
+    public int id;
+    public long ts;
+    public long cents;
+    public OrderEntry(int id, long ts, long cents) {
+        this.id = id;
+        this.ts = ts;
+        this.cents = cents;
+    }
+}
+
+class Program {
+    static void Main() {
+        List<OrderEntry> list = new List<OrderEntry>();
+        list.Add(new OrderEntry(1, 5000000000000L, 12000000000L));
+        list.Add(new OrderEntry(2, 1000000000000L, 35000000000L));
+        list.Add(new OrderEntry(3, 9000000000000L, 8000000000L));
+        list.Add(new OrderEntry(4, 1000000000000L, 5000000000L));
+
+        List<OrderEntry> asc = list.OrderBy(x => x.ts);
+        Console.WriteLine("asc:" + Convert.ToString(asc[0].id) + "," + Convert.ToString(asc[1].id) + "," + Convert.ToString(asc[2].id) + "," + Convert.ToString(asc[3].id));
+
+        List<OrderEntry> desc = list.OrderByDescending(x => x.ts);
+        Console.WriteLine("desc:" + Convert.ToString(desc[0].id) + "," + Convert.ToString(desc[1].id) + "," + Convert.ToString(desc[2].id) + "," + Convert.ToString(desc[3].id));
+
+        Console.WriteLine("sum:" + Convert.ToString(list.Sum(x => x.cents)));
+        Console.WriteLine("min:" + Convert.ToString(list.Min(x => x.cents)));
+        Console.WriteLine("max:" + Convert.ToString(list.Max(x => x.cents)));
+        Console.WriteLine("minBy:" + Convert.ToString(list.MinBy(x => x.cents).id));
+        Console.WriteLine("maxBy:" + Convert.ToString(list.MaxBy(x => x.cents).id));
+
+        long vsum = list.AsValueEnumerable().Where(x => x.ts >= 5000000000000L).SumLong(x => x.cents);
+        Console.WriteLine("vsum:" + Convert.ToString(vsum));
+
+        long psum = list.AsValueEnumerable().Where(x => x.id != 3).Select(x => x.cents).Sum();
+        Console.WriteLine("psum:" + Convert.ToString(psum));
+
+        Dict<long, int> map = list.ToDictLong(x => x.ts + (long)x.id, x => x.id);
+        Console.WriteLine("map:" + Convert.ToString(map.Count));
+    }
+}

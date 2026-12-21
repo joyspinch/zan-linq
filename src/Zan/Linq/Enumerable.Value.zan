@@ -182,4 +182,63 @@ public partial class Enumerable {
         }
         return total;
     }
+
+    [AlwaysInline]
+    public static long Sum(this ValueEnumerable<long> seq) {
+        if (seq.src == null) { return 0L; }
+        List<long> src = seq.src;
+        int n = src.Count;
+        long total = 0L;
+        for (int i = 0; i < n; i = i + 1) {
+            total = total + src[i];
+        }
+        return total;
+    }
+
+    [AlwaysInline]
+    public static long Sum(this ValueWhereIterator<long> seq) {
+        if (seq.src == null || seq.pred == null) { return 0L; }
+        List<long> src = seq.src;
+        Predicate<long> pred = seq.pred;
+        int version = src.GetVersion();
+        int n = src.Count;
+        long total = 0L;
+        for (int i = 0; i < n; i = i + 1) {
+            long item = src[i];
+            if (ValueCallbacks.Matches<long>(src, version, pred, item)) { total = total + item; }
+        }
+        return total;
+    }
+
+    [AlwaysInline]
+    public static long Sum<T>(this ValueSelectIterator<T, long> seq) {
+        if (seq.src == null || seq.selector == null) { return 0L; }
+        List<T> src = seq.src;
+        Selector<T, long> sel = seq.selector;
+        int version = src.GetVersion();
+        int n = src.Count;
+        long total = 0L;
+        for (int i = 0; i < n; i = i + 1) {
+            total = total + ValueCallbacks.Project<T, long>(src, version, sel, src[i]);
+        }
+        return total;
+    }
+
+    [AlwaysInline]
+    public static long Sum<T>(this ValueWhereSelectIterator<T, long> seq) {
+        if (seq.src == null || seq.pred == null || seq.selector == null) { return 0L; }
+        List<T> src = seq.src;
+        Predicate<T> pred = seq.pred;
+        Selector<T, long> sel = seq.selector;
+        int version = src.GetVersion();
+        int n = src.Count;
+        long total = 0L;
+        for (int i = 0; i < n; i++) {
+            T item = src[i];
+            if (ValueCallbacks.Matches<T>(src, version, pred, item)) {
+                total = total + ValueCallbacks.Project<T, long>(src, version, sel, item);
+            }
+        }
+        return total;
+    }
 }

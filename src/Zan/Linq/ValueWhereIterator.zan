@@ -67,6 +67,24 @@ public struct ValueWhereIterator<T> {
         return total;
     }
 
+    [AlwaysInline]
+    public long SumLong(LongKeySelector<T> key) {
+        long total = 0L;
+        List<T> src = this.src;
+        Predicate<T> pred = this.pred;
+        if (src == null || pred == null || key == null) { return 0L; }
+        int n = src.Count;
+        int version = src.GetVersion();
+        for (int i = 0; i < n; i = i + 1) {
+            T item = src[i];
+            if (ValueCallbacks.Matches<T>(src, version, pred, item)) {
+                total = total + key(item);
+                Enumerable.CheckVersion<T>(src, version);
+            }
+        }
+        return total;
+    }
+
     // 终结操作：收集为 List<T>
     [AlwaysInline]
     public List<T> ToList() {

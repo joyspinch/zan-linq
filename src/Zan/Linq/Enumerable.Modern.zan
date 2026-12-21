@@ -191,6 +191,54 @@ public partial class Enumerable {
         return maxItem;
     }
 
+    public static T MinBy<T>(this List<T> src, LongKeySelector<T> keySelector) {
+        return Enumerable.MinByLong<T>(src, keySelector);
+    }
+
+    public static T MinByLong<T>(this List<T> src, LongKeySelector<T> keySelector) {
+        if (src == null || src.Count == 0 || keySelector == null) {
+            throw new InvalidOperationException("Sequence contains no elements");
+        }
+        int version = src.GetVersion();
+        T minItem = src[0];
+        long minKey = keySelector(minItem);
+        Enumerable.CheckVersion<T>(src, version);
+        for (int i = 1; i < src.Count; i = i + 1) {
+            T item = src[i];
+            long k = keySelector(item);
+            Enumerable.CheckVersion<T>(src, version);
+            if (k < minKey) {
+                minKey = k;
+                minItem = item;
+            }
+        }
+        return minItem;
+    }
+
+    public static T MaxBy<T>(this List<T> src, LongKeySelector<T> keySelector) {
+        return Enumerable.MaxByLong<T>(src, keySelector);
+    }
+
+    public static T MaxByLong<T>(this List<T> src, LongKeySelector<T> keySelector) {
+        if (src == null || src.Count == 0 || keySelector == null) {
+            throw new InvalidOperationException("Sequence contains no elements");
+        }
+        int version = src.GetVersion();
+        T maxItem = src[0];
+        long maxKey = keySelector(maxItem);
+        Enumerable.CheckVersion<T>(src, version);
+        for (int i = 1; i < src.Count; i = i + 1) {
+            T item = src[i];
+            long k = keySelector(item);
+            Enumerable.CheckVersion<T>(src, version);
+            if (k > maxKey) {
+                maxKey = k;
+                maxItem = item;
+            }
+        }
+        return maxItem;
+    }
+
     // 返回具有最大 double 键的元素（忽略 NaN，全 NaN 时退回首元素）；若序列为空则抛出。
     public static T MaxByNum<T>(this List<T> src, NumKeySelector<T> keySelector) {
         if (src == null || src.Count == 0 || keySelector == null) {

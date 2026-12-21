@@ -129,6 +129,20 @@ public struct ValueEnumerable<T> {
         return total;
     }
 
+    [AlwaysInline]
+    public long SumLong(LongKeySelector<T> selector) {
+        List<T> src = this.src;
+        if (src == null || selector == null) { return 0L; }
+        int n = src.Count;
+        long total = 0L;
+        int version = src.GetVersion();
+        for (int i = 0; i < n; i = i + 1) {
+            total = total + selector(src[i]);
+            Enumerable.CheckVersion<T>(src, version);
+        }
+        return total;
+    }
+
     // Duck-typed foreach 迭代器协议支持
     [AlwaysInline]
     public ValueEnumerator<T> GetEnumerator() {

@@ -133,6 +133,25 @@ public struct ValueWhereSelectIterator<T, R> {
     }
 
     [AlwaysInline]
+    public long SumLong(LongKeySelector<R> key) {
+        long total = 0L;
+        List<T> src = this.src;
+        Predicate<T> pred = this.pred;
+        Selector<T, R> sel = this.selector;
+        if (src == null || pred == null || sel == null || key == null) { return 0L; }
+        int n = src.Count;
+        int version = src.GetVersion();
+        for (int i = 0; i < n; i = i + 1) {
+            T item = src[i];
+            if (ValueCallbacks.Matches<T>(src, version, pred, item)) {
+                total = total + key(ValueCallbacks.Project<T, R>(src, version, sel, item));
+                Enumerable.CheckVersion<T>(src, version);
+            }
+        }
+        return total;
+    }
+
+    [AlwaysInline]
     public ValueWhereSelectIterator<T, R> GetEnumerator() {
         return new ValueWhereSelectIterator<T, R>(this.src, this.pred, this.selector);
     }
