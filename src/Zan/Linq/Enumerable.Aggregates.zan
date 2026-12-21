@@ -358,11 +358,17 @@ public partial class Enumerable {
             }
         }
         if (missing == matches.Count) { return new List<T>(); }
-        List<T> rows = distinct ? matches.Keys : first;
-        if (missing == 0) { return distinct ? rows : Enumerable.ToList<T>(rows); }
+        if (missing == 0) { return distinct ? matches.Keys : Enumerable.ToList<T>(first); }
         List<T> result = new List<T>(matches.Count - missing);
-        for (int i = 0; i < rows.Count; i++) {
-            T item = rows[i];
+        if (distinct) {
+            foreach (T item in matches) {
+                bool hit = false;
+                if (matches.TryGetValue(item, out hit) && hit) { result.Add(item); }
+            }
+            return result;
+        }
+        for (int i = 0; i < first.Count; i++) {
+            T item = first[i];
             bool hit = false;
             if (matches.TryGetValue(item, out hit) && hit) { result.Add(item); }
         }
