@@ -10,9 +10,11 @@ public partial class Enumerable {
     // 整数序列的和。
     public static int Sum(this List<int> src) {
         if (src == null) { return 0; }
+        ReadOnlySpan<int> span = src.AsReadOnlySpan();
+        int n = span.Length;
         int total = 0;
-        for (int i = 0; i < src.Count; i = i + 1) {
-            total = total + src[i];
+        for (int i = 0; i < n; i = i + 1) {
+            total = total + span[i];
         }
         return total;
     }
@@ -20,9 +22,11 @@ public partial class Enumerable {
     // 64 位整数序列的和。
     public static long Sum(this List<long> src) {
         if (src == null) { return 0L; }
+        ReadOnlySpan<long> span = src.AsReadOnlySpan();
+        int n = span.Length;
         long total = 0L;
-        for (int i = 0; i < src.Count; i = i + 1) {
-            total = total + src[i];
+        for (int i = 0; i < n; i = i + 1) {
+            total = total + span[i];
         }
         return total;
     }
@@ -41,9 +45,11 @@ public partial class Enumerable {
     // double 序列的和。
     public static double SumNum(this List<double> src) {
         if (src == null) { return 0.0; }
+        ReadOnlySpan<double> span = src.AsReadOnlySpan();
+        int n = span.Length;
         double total = 0.0;
-        for (int i = 0; i < src.Count; i = i + 1) {
-            total = total + src[i];
+        for (int i = 0; i < n; i = i + 1) {
+            total = total + span[i];
         }
         return total;
     }
@@ -94,9 +100,12 @@ public partial class Enumerable {
     // 整数序列的最小值（为空时为 0）。
     public static int Min(this List<int> src) {
         if (src == null || src.Count == 0) { return 0; }
-        int m = src[0];
-        for (int i = 1; i < src.Count; i = i + 1) {
-            if (src[i] < m) { m = src[i]; }
+        ReadOnlySpan<int> span = src.AsReadOnlySpan();
+        int n = span.Length;
+        int m = span[0];
+        for (int i = 1; i < n; i = i + 1) {
+            int v = span[i];
+            if (v < m) { m = v; }
         }
         return m;
     }
@@ -104,9 +113,12 @@ public partial class Enumerable {
     // 64 位整数序列的最小值（为空时为 0）。
     public static long Min(this List<long> src) {
         if (src == null || src.Count == 0) { return 0L; }
-        long m = src[0];
-        for (int i = 1; i < src.Count; i = i + 1) {
-            if (src[i] < m) { m = src[i]; }
+        ReadOnlySpan<long> span = src.AsReadOnlySpan();
+        int n = span.Length;
+        long m = span[0];
+        for (int i = 1; i < n; i = i + 1) {
+            long v = span[i];
+            if (v < m) { m = v; }
         }
         return m;
     }
@@ -120,10 +132,12 @@ public partial class Enumerable {
     // double 序列的最小值（为空或全 NaN 时为 0；忽略 NaN 避免首元素 NaN 卡死）。
     public static double MinNum(this List<double> src) {
         if (src == null || src.Count == 0) { return 0.0; }
+        ReadOnlySpan<double> span = src.AsReadOnlySpan();
+        int n = span.Length;
         bool found = false;
         double m = 0.0;
-        for (int i = 0; i < src.Count; i = i + 1) {
-            double v = src[i];
+        for (int i = 0; i < n; i = i + 1) {
+            double v = span[i];
             if (v != v) { continue; }
             if (!found || v < m) { m = v; found = true; }
         }
@@ -166,9 +180,12 @@ public partial class Enumerable {
     // 整数序列的最大值（为空时为 0）。
     public static int Max(this List<int> src) {
         if (src == null || src.Count == 0) { return 0; }
-        int m = src[0];
-        for (int i = 1; i < src.Count; i = i + 1) {
-            if (src[i] > m) { m = src[i]; }
+        ReadOnlySpan<int> span = src.AsReadOnlySpan();
+        int n = span.Length;
+        int m = span[0];
+        for (int i = 1; i < n; i = i + 1) {
+            int v = span[i];
+            if (v > m) { m = v; }
         }
         return m;
     }
@@ -176,9 +193,12 @@ public partial class Enumerable {
     // 64 位整数序列的最大值（为空时为 0）。
     public static long Max(this List<long> src) {
         if (src == null || src.Count == 0) { return 0L; }
-        long m = src[0];
-        for (int i = 1; i < src.Count; i = i + 1) {
-            if (src[i] > m) { m = src[i]; }
+        ReadOnlySpan<long> span = src.AsReadOnlySpan();
+        int n = span.Length;
+        long m = span[0];
+        for (int i = 1; i < n; i = i + 1) {
+            long v = span[i];
+            if (v > m) { m = v; }
         }
         return m;
     }
@@ -192,10 +212,12 @@ public partial class Enumerable {
     // double 序列的最大值（为空或全 NaN 时为 0；忽略 NaN 避免首元素 NaN 卡死）。
     public static double MaxNum(this List<double> src) {
         if (src == null || src.Count == 0) { return 0.0; }
+        ReadOnlySpan<double> span = src.AsReadOnlySpan();
+        int n = span.Length;
         bool found = false;
         double m = 0.0;
-        for (int i = 0; i < src.Count; i = i + 1) {
-            double v = src[i];
+        for (int i = 0; i < n; i = i + 1) {
+            double v = span[i];
             if (v != v) { continue; }
             if (!found || v > m) { m = v; found = true; }
         }
@@ -249,10 +271,11 @@ public partial class Enumerable {
         if (src == null || src.Count == 0) {
             throw new InvalidOperationException("Sequence contains no elements");
         }
+        ReadOnlySpan<int> span = src.AsReadOnlySpan();
+        int n = span.Length;
         long total = 0L;
-        int n = src.Count;
-        for (int i = 0; i < n; i++) {
-            total = total + (long)src[i];
+        for (int i = 0; i < n; i = i + 1) {
+            total = total + (long)span[i];
         }
         return Enumerable.IntegerMean(total, n);
     }
@@ -268,11 +291,13 @@ public partial class Enumerable {
         if (src == null || src.Count == 0) {
             throw new InvalidOperationException("Sequence contains no elements");
         }
+        ReadOnlySpan<double> span = src.AsReadOnlySpan();
+        int n = span.Length;
         double total = 0.0;
-        for (int i = 0; i < src.Count; i = i + 1) {
-            total = total + src[i];
+        for (int i = 0; i < n; i = i + 1) {
+            total = total + span[i];
         }
-        return total / (double)src.Count;
+        return total / (double)n;
     }
 
     // 序列上整数键的平均值；为空时抛出。
@@ -302,8 +327,61 @@ public partial class Enumerable {
     }
 
     // text 匹配 SQL LIKE 模式（'%'/'_'）时返回 true。
+    // 对高频精确/前缀/后缀/包含模式走 SIMD 字节比较与查找快路径。
     public static bool LikeMatch(string text, string pattern) {
-        return Enumerable.LikeAt(text, 0, pattern, 0);
+        if (text == null || pattern == null) { return false; }
+        int tLen = text.Length;
+        int pLen = pattern.Length;
+        if (pLen == 0) { return tLen == 0; }
+        nint pp = (nint)pattern;
+        int start = 0;
+        while (start < pLen && NativeMemory.At<byte>(pp, (long)start) == (byte)37) { start = start + 1; }
+        if (start == pLen) { return true; }
+        int end = pLen;
+        while (end > start && NativeMemory.At<byte>(pp, (long)(end - 1)) == (byte)37) { end = end - 1; }
+        bool hasWild = false;
+        for (int i = start; i < end; i = i + 1) {
+            byte b = NativeMemory.At<byte>(pp, (long)i);
+            if (b == (byte)37 || b == (byte)95) {
+                hasWild = true;
+                break;
+            }
+        }
+        nint tp = (nint)text;
+        if (!hasWild) {
+            int litLen = end - start;
+            if (tLen < litLen) { return false; }
+            bool leadPct = start > 0;
+            bool trailPct = end < pLen;
+            nint litPtr = pp + (nint)start;
+            if (!leadPct && !trailPct) {
+                return tLen == litLen && NativeMemory.SequenceEqual(tp, litPtr, litLen);
+            }
+            if (!leadPct) {
+                return NativeMemory.SequenceEqual(tp, litPtr, litLen);
+            }
+            if (!trailPct) {
+                return NativeMemory.SequenceEqual(tp + (nint)(tLen - litLen), litPtr, litLen);
+            }
+            byte c0 = NativeMemory.At<byte>(litPtr, 0L);
+            if (litLen == 1) {
+                return NativeMemory.Find(tp, 0, (int)c0, tLen) >= 0;
+            }
+            byte cLast = NativeMemory.At<byte>(litPtr, (long)(litLen - 1));
+            int limit = tLen - litLen;
+            int pos = 0;
+            while (pos <= limit) {
+                int hit = NativeMemory.Find(tp, pos, (int)c0, limit - pos + 1);
+                if (hit < 0) { return false; }
+                if (NativeMemory.At<byte>(tp, (long)(hit + litLen - 1)) == cLast &&
+                    (litLen == 2 || NativeMemory.SequenceEqual(tp + (nint)(hit + 1), litPtr + (nint)1, litLen - 2))) {
+                    return true;
+                }
+                pos = hit + 1;
+            }
+            return false;
+        }
+        return Enumerable.LikeAtPtr(tp, 0, tLen, pp, 0, pLen);
     }
 
     // LikeMatch 的迭代双指针回溯体：'%' 匹配任意长度，'_' 匹配单个字符。
@@ -313,19 +391,23 @@ public partial class Enumerable {
         int tLen = t.Length;
         int pLen = p.Length;
         if (ti > tLen || pi > pLen) { return false; }
+        return Enumerable.LikeAtPtr((nint)t, ti, tLen, (nint)p, pi, pLen);
+    }
+
+    private static bool LikeAtPtr(nint tp, int ti, int tLen, nint pp, int pi, int pLen) {
         int starPi = -1;
         int starTi = ti;
         while (ti < tLen) {
             if (pi < pLen) {
-                int pc = p[pi] & 255;
-                if (pc == 37) {
-                    while (pi < pLen && (p[pi] & 255) == 37) { pi = pi + 1; }
+                byte pc = NativeMemory.At<byte>(pp, (long)pi);
+                if (pc == (byte)37) {
+                    while (pi < pLen && NativeMemory.At<byte>(pp, (long)pi) == (byte)37) { pi = pi + 1; }
                     if (pi == pLen) { return true; }
                     starPi = pi;
                     starTi = ti;
                     continue;
                 }
-                if (pc == 95 || pc == (t[ti] & 255)) {
+                if (pc == (byte)95 || pc == NativeMemory.At<byte>(tp, (long)ti)) {
                     ti = ti + 1;
                     pi = pi + 1;
                     continue;
@@ -339,7 +421,7 @@ public partial class Enumerable {
             }
             return false;
         }
-        while (pi < pLen && (p[pi] & 255) == 37) { pi = pi + 1; }
+        while (pi < pLen && NativeMemory.At<byte>(pp, (long)pi) == (byte)37) { pi = pi + 1; }
         return pi == pLen;
     }
 
@@ -439,39 +521,52 @@ public partial class Enumerable {
         int version = src.GetVersion();
         long scale = (long)sign * 2147483648L;
         long[] heap = new long[k];
+        nint hp = (nint)heap;
         for (int i = 0; i < k; i++) {
-            heap[i] = (long)key(src[i]) * scale + (long)i;
+            NativeMemory.At<long>(hp, (long)i) = (long)key(src[i]) * scale + (long)i;
             Enumerable.CheckVersion<T>(src, version);
         }
         // 自底向上建堆为 O(k)。只移动整数，下标对应的元素最终只读出一次。
         for (int p = k / 2 - 1; p >= 0; p--) {
-            Enumerable.SiftRank(heap, p, k, heap[p]);
+            Enumerable.SiftRankPtr(hp, p, k, NativeMemory.At<long>(hp, (long)p));
         }
+        long top = NativeMemory.At<long>(hp, 0L);
         for (int i = k; i < n; i++) {
             long rank = (long)key(src[i]) * scale + (long)i;
             Enumerable.CheckVersion<T>(src, version);
-            if (rank < heap[0]) { Enumerable.SiftRank(heap, 0, k, rank); }
+            if (rank < top) {
+                Enumerable.SiftRankPtr(hp, 0, k, rank);
+                top = NativeMemory.At<long>(hp, 0L);
+            }
         }
         for (int end = k - 1; end > 0; end--) {
-            long last = heap[end];
-            heap[end] = heap[0];
-            Enumerable.SiftRank(heap, 0, end, last);
+            long last = NativeMemory.At<long>(hp, (long)end);
+            NativeMemory.At<long>(hp, (long)end) = NativeMemory.At<long>(hp, 0L);
+            Enumerable.SiftRankPtr(hp, 0, end, last);
         }
         List<T> result = new List<T>(k);
-        for (int i = 0; i < k; i++) { result.Add(src[(int)(heap[i] & 2147483647L)]); }
+        for (int i = 0; i < k; i++) { result.Add(src[(int)(NativeMemory.At<long>(hp, (long)i) & 2147483647L)]); }
         return result;
     }
 
-    private static void SiftRank(long[] heap, int parent, int count, long value) {
-        // 先判定存在子节点，避免在叶节点计算 2 * parent + 1 溢出。
-        while (parent < count / 2) {
-            int child = parent * 2 + 1;
-            if (child + 1 < count && heap[child + 1] > heap[child]) { child++; }
-            if (heap[child] <= value) { break; }
-            heap[parent] = heap[child];
+    [AlwaysInline]
+    private static void SiftRankPtr(nint hp, int parent, int count, long value) {
+        int half = count >> 1;
+        while (parent < half) {
+            int child = (parent << 1) + 1;
+            long cv = NativeMemory.At<long>(hp, (long)child);
+            if (child + 1 < count) {
+                long rv = NativeMemory.At<long>(hp, (long)(child + 1));
+                if (rv > cv) {
+                    child = child + 1;
+                    cv = rv;
+                }
+            }
+            if (cv <= value) { break; }
+            NativeMemory.At<long>(hp, (long)parent) = cv;
             parent = child;
         }
-        heap[parent] = value;
+        NativeMemory.At<long>(hp, (long)parent) = value;
     }
 
     // ===== 集合代数算子（基于哈希 O(N + M) 加速） =====

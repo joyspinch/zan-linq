@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Interop;
 
 namespace Zan.Linq;
 
@@ -38,19 +39,22 @@ internal class JoinRows<K> {
                 return;
             }
             this.links = new int[this.count];
-            this.links[this.pairHead] = -this.pairTail;
-            this.links[this.pairTail] = this.pairTail;
+            nint lp0 = (nint)this.links;
+            NativeMemory.At<int>(lp0, this.pairHead) = -this.pairTail;
+            NativeMemory.At<int>(lp0, this.pairTail) = this.pairTail;
         }
-        int tail = -this.links[head];
+        nint lp = (nint)this.links;
+        int tail = -NativeMemory.At<int>(lp, head);
         if (tail == 0) {
-            this.links[pos] = pos;
+            NativeMemory.At<int>(lp, pos) = pos;
         } else {
-            this.links[pos] = this.links[tail];
-            this.links[tail] = pos;
+            NativeMemory.At<int>(lp, pos) = NativeMemory.At<int>(lp, tail);
+            NativeMemory.At<int>(lp, tail) = pos;
         }
-        this.links[head] = -pos;
+        NativeMemory.At<int>(lp, head) = -pos;
     }
 
+    [AlwaysInline]
     public int FirstRow(K key) {
         int pos = 0;
         if (this.first.TryGetValue(key, out pos)) { return pos; }
@@ -59,12 +63,13 @@ internal class JoinRows<K> {
 
     public bool HasSingleKey() { return this.first.Count == 1; }
 
+    [AlwaysInline]
     public int NextRow(int pos) {
         if (this.links == null) {
             return this.pairTail != 0 && pos == this.pairHead ? this.pairTail : this.count;
         }
-        int link = this.links[pos];
-        if (link < 0) { return this.links[-link]; }
+        int link = NativeMemory.At<int>((nint)this.links, pos);
+        if (link < 0) { return NativeMemory.At<int>((nint)this.links, -link); }
         return link > pos ? link : this.count;
     }
 }
@@ -78,6 +83,7 @@ internal class JoinIndex<K, U> {
         this.rows = new JoinRows<K>(count);
     }
 
+    [AlwaysInline]
     public void Add(K key, U value, int pos) {
         this.values[pos] = value;
         this.rows.AddRow(key, pos);
@@ -85,7 +91,8 @@ internal class JoinIndex<K, U> {
 
     public void AppendPairs<T>(K key, T outer, List<QPair<T, U>> result) {
         int pos = this.rows.FirstRow(key);
-        while (pos < this.values.Length) {
+        int len = this.values.Length;
+        while (pos < len) {
             result.Add(new QPair<T, U>(outer, this.values[pos]));
             pos = this.rows.NextRow(pos);
         }
@@ -94,11 +101,12 @@ internal class JoinIndex<K, U> {
     // 每个外表元素拿到独立的可变列表，同键组之间不会互相修改。
     public List<U> CopyGroup(K key) {
         int pos = this.rows.FirstRow(key);
-        if (pos == 0 && this.values.Length > 1 && this.rows.HasSingleKey()) {
+        int len = this.values.Length;
+        if (pos == 0 && len > 1 && this.rows.HasSingleKey()) {
             return new List<U>(this.values);
         }
         List<U> group = new List<U>(1);
-        while (pos < this.values.Length) {
+        while (pos < len) {
             group.Add(this.values[pos]);
             pos = this.rows.NextRow(pos);
         }

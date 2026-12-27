@@ -434,8 +434,10 @@ public partial class Enumerable {
     // 保留 MergeSort* 入口。先按源顺序计算一次键，再只排序下标，最终拷贝一次元素。
     private static List<T> OrderedCopy<T>(List<T> src, int[] order) {
         if (order == null) { return Enumerable.ToList<T>(src); }
-        List<T> result = new List<T>(order.Length);
-        for (int i = 0; i < order.Length; i++) { result.Add(src[order[i]]); }
+        int n = order.Length;
+        List<T> result = new List<T>(n);
+        nint op = (nint)order;
+        for (int i = 0; i < n; i++) { result.Add(src[NativeMemory.At<int>(op, (long)i)]); }
         return result;
     }
 
@@ -445,8 +447,9 @@ public partial class Enumerable {
         int n = src.Count;
         int version = src.GetVersion();
         int[] keys = new int[n];
+        nint kp = (nint)keys;
         for (int i = 0; i < n; i++) {
-            keys[i] = key(src[i]);
+            NativeMemory.At<int>(kp, (long)i) = key(src[i]);
             Enumerable.CheckVersion<T>(src, version);
         }
         return Enumerable.OrderedCopy<T>(src, OrderIndex.Numeric(keys, null, sign < 0));
@@ -458,8 +461,9 @@ public partial class Enumerable {
         int n = src.Count;
         int version = src.GetVersion();
         long[] keys = new long[n];
+        nint kp = (nint)keys;
         for (int i = 0; i < n; i++) {
-            keys[i] = key(src[i]);
+            NativeMemory.At<long>(kp, (long)i) = key(src[i]);
             Enumerable.CheckVersion<T>(src, version);
         }
         return Enumerable.OrderedCopy<T>(src, OrderIndex.Numeric(null, keys, desc));
@@ -471,6 +475,7 @@ public partial class Enumerable {
         int n = src.Count;
         int version = src.GetVersion();
         long[] keys = new long[n];
+        nint kp = (nint)keys;
         for (int i = 0; i < n; i++) {
             T item = src[i];
             int first = key1(item);
@@ -478,7 +483,7 @@ public partial class Enumerable {
             int second = key2(item);
             Enumerable.CheckVersion<T>(src, version);
             // 高位按有符号顺序，低位平移到无符号区间，保留两级完整 Int32 精度。
-            keys[i] = ((long)first << 32) | ((long)second + 2147483648L);
+            NativeMemory.At<long>(kp, (long)i) = ((long)first << 32) | ((long)second + 2147483648L);
         }
         return Enumerable.OrderedCopy<T>(src, OrderIndex.Numeric(null, keys, false));
     }
@@ -502,8 +507,9 @@ public partial class Enumerable {
         int n = src.Count;
         int version = src.GetVersion();
         long[] keys = new long[n];
+        nint kp = (nint)keys;
         for (int i = 0; i < n; i++) {
-            keys[i] = OrderIndex.DoubleKey(key(src[i]));
+            NativeMemory.At<long>(kp, (long)i) = OrderIndex.DoubleKey(key(src[i]));
             Enumerable.CheckVersion<T>(src, version);
         }
         return Enumerable.OrderedCopy<T>(src, OrderIndex.Numeric(null, keys, desc));
@@ -553,7 +559,8 @@ public partial class Enumerable {
         int n = Enumerable.SortLength<T, int>(src, keys);
         if (n < 2) { return Enumerable.ToList<T>(src); }
         int[] values = new int[n];
-        for (int i = 0; i < n; i++) { values[i] = keys[i]; }
+        nint vp = (nint)values;
+        for (int i = 0; i < n; i++) { NativeMemory.At<int>(vp, (long)i) = keys[i]; }
         return Enumerable.OrderedCopy<T>(src, OrderIndex.Numeric(values, null, sign < 0));
     }
 
@@ -561,7 +568,8 @@ public partial class Enumerable {
         int n = Enumerable.SortLength<T, long>(src, keys);
         if (n < 2) { return Enumerable.ToList<T>(src); }
         long[] values = new long[n];
-        for (int i = 0; i < n; i++) { values[i] = keys[i]; }
+        nint vp = (nint)values;
+        for (int i = 0; i < n; i++) { NativeMemory.At<long>(vp, (long)i) = keys[i]; }
         return Enumerable.OrderedCopy<T>(src, OrderIndex.Numeric(null, values, sign < 0));
     }
 
@@ -575,7 +583,8 @@ public partial class Enumerable {
         int n = Enumerable.SortLength<T, double>(src, keys);
         if (n < 2) { return Enumerable.ToList<T>(src); }
         long[] values = new long[n];
-        for (int i = 0; i < n; i++) { values[i] = OrderIndex.DoubleKey(keys[i]); }
+        nint vp = (nint)values;
+        for (int i = 0; i < n; i++) { NativeMemory.At<long>(vp, (long)i) = OrderIndex.DoubleKey(keys[i]); }
         return Enumerable.OrderedCopy<T>(src, OrderIndex.Numeric(null, values, desc));
     }
 
