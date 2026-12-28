@@ -1,7 +1,6 @@
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
-using System.Interop;
-using System.Numerics;
 
 namespace Zan.Linq;
 
@@ -23,12 +22,12 @@ internal class OrderIndex {
 
     private static int[] NumericInt(int[] keys, bool desc) {
         int n = keys.Length;
-        nint kPtr = (nint)keys;
-        int previous = NativeMemory.At<int>(kPtr, 0);
+        Span<int> ks = new Span<int>((nint)keys, n);
+        int previous = ks[0];
         bool ordered = true;
         bool reverse = true;
         for (int i = 1; i < n; i = i + 1) {
-            int value = NativeMemory.At<int>(kPtr, i);
+            int value = ks[i];
             if (desc ? previous >= value : previous <= value) { reverse = false; }
             else { ordered = false; }
             if (!ordered && !reverse) { break; }
@@ -36,139 +35,139 @@ internal class OrderIndex {
         }
         if (ordered) { return null; }
         int[] order = new int[n];
-        nint oPtr = (nint)order;
+        Span<int> os = new Span<int>((nint)order, n);
         if (reverse) {
-            for (int i = 0; i < n; i = i + 1) { NativeMemory.At<int>(oPtr, i) = n - 1 - i; }
+            for (int i = 0; i < n; i = i + 1) { os[i] = n - 1 - i; }
             return order;
         }
         // 小序列用稳定插入，避免分配计数桶。
         if (n <= 48) {
-            NativeMemory.At<int>(oPtr, 0) = 0;
+            os[0] = 0;
             for (int i = 1; i < n; i = i + 1) {
-                int value = NativeMemory.At<int>(kPtr, i);
+                int value = ks[i];
                 int pos = i;
                 while (pos > 0) {
-                    int before = NativeMemory.At<int>(oPtr, pos - 1);
-                    int other = NativeMemory.At<int>(kPtr, before);
+                    int before = os[pos - 1];
+                    int other = ks[before];
                     if (desc ? other >= value : other <= value) { break; }
-                    NativeMemory.At<int>(oPtr, pos) = before;
+                    os[pos] = before;
                     pos = pos - 1;
                 }
-                NativeMemory.At<int>(oPtr, pos) = i;
+                os[pos] = i;
             }
             return order;
         }
-        int first = NativeMemory.At<int>(kPtr, 0);
+        int first = ks[0];
         int varying = 0;
         if (n < 256) {
             // 4-bit radix (8 passes), single-pass histogram
             int[] hist = new int[128];
-            nint hPtr = (nint)hist;
+            Span<int> hs = new Span<int>((nint)hist, 128);
             int dMask = desc ? 15 : 0;
             int topMask = dMask ^ 8;
             for (int i = 0; i < n; i = i + 1) {
-                int v = NativeMemory.At<int>(kPtr, i);
+                int v = ks[i];
                 varying = varying | (first ^ v);
                 for (int p = 0; p < 8; p = p + 1) {
                     int m = p == 7 ? topMask : dMask;
                     int d = ((v >> (p * 4)) & 15) ^ m;
                     int idx = (p << 4) + d;
-                    NativeMemory.At<int>(hPtr, idx) = NativeMemory.At<int>(hPtr, idx) + 1;
+                    hs[idx] = hs[idx] + 1;
                 }
             }
             int[] buffer = null;
-            nint bPtr = 0;
+            Span<int> bs = new Span<int>((nint)0, 0);
             bool hasOrder = false;
             for (int p = 0; p < 8; p = p + 1) {
                 int shift = p * 4;
                 if (((varying >> shift) & 15) == 0) { continue; }
                 int m = p == 7 ? topMask : dMask;
-                nint cPtr = hPtr + (nint)((p << 4) * 4);
+                int cBase = p << 4;
                 int offset = 0;
                 for (int b = 0; b < 16; b = b + 1) {
-                    int cnt = NativeMemory.At<int>(cPtr, b);
-                    NativeMemory.At<int>(cPtr, b) = offset;
+                    int cnt = hs[cBase + b];
+                    hs[cBase + b] = offset;
                     offset = offset + cnt;
                 }
                 if (!hasOrder) {
                     for (int i = 0; i < n; i = i + 1) {
-                        int d = ((NativeMemory.At<int>(kPtr, i) >> shift) & 15) ^ m;
-                        int dst = NativeMemory.At<int>(cPtr, d);
-                        NativeMemory.At<int>(oPtr, dst) = i;
-                        NativeMemory.At<int>(cPtr, d) = dst + 1;
+                        int d = ((ks[i] >> shift) & 15) ^ m;
+                        int dst = hs[cBase + d];
+                        os[dst] = i;
+                        hs[cBase + d] = dst + 1;
                     }
                     hasOrder = true;
                 } else {
                     if (buffer == null) {
                         buffer = new int[n];
-                        bPtr = (nint)buffer;
+                        bs = new Span<int>((nint)buffer, n);
                     }
                     for (int i = 0; i < n; i = i + 1) {
-                        int row = NativeMemory.At<int>(oPtr, i);
-                        int d = ((NativeMemory.At<int>(kPtr, row) >> shift) & 15) ^ m;
-                        int dst = NativeMemory.At<int>(cPtr, d);
-                        NativeMemory.At<int>(bPtr, dst) = row;
-                        NativeMemory.At<int>(cPtr, d) = dst + 1;
+                        int row = os[i];
+                        int d = ((ks[row] >> shift) & 15) ^ m;
+                        int dst = hs[cBase + d];
+                        bs[dst] = row;
+                        hs[cBase + d] = dst + 1;
                     }
                     int[] swap = order; order = buffer; buffer = swap;
-                    nint pSwap = oPtr; oPtr = bPtr; bPtr = pSwap;
+                    Span<int> sSwap = os; os = bs; bs = sSwap;
                 }
             }
             return order;
         }
         // 8-bit radix (4 passes), single-pass 4x256 histogram
         int[] hist8 = new int[1024];
-        nint h8Ptr = (nint)hist8;
+        Span<int> hs8 = new Span<int>((nint)hist8, 1024);
         int m0 = desc ? 255 : 0;
         int m3 = m0 ^ 128;
         for (int i = 0; i < n; i = i + 1) {
-            int v = NativeMemory.At<int>(kPtr, i);
+            int v = ks[i];
             varying = varying | (first ^ v);
             int d0 = (v & 255) ^ m0;
             int d1 = 256 + (((v >> 8) & 255) ^ m0);
             int d2 = 512 + (((v >> 16) & 255) ^ m0);
             int d3 = 768 + (((v >> 24) & 255) ^ m3);
-            NativeMemory.At<int>(h8Ptr, d0) = NativeMemory.At<int>(h8Ptr, d0) + 1;
-            NativeMemory.At<int>(h8Ptr, d1) = NativeMemory.At<int>(h8Ptr, d1) + 1;
-            NativeMemory.At<int>(h8Ptr, d2) = NativeMemory.At<int>(h8Ptr, d2) + 1;
-            NativeMemory.At<int>(h8Ptr, d3) = NativeMemory.At<int>(h8Ptr, d3) + 1;
+            hs8[d0] = hs8[d0] + 1;
+            hs8[d1] = hs8[d1] + 1;
+            hs8[d2] = hs8[d2] + 1;
+            hs8[d3] = hs8[d3] + 1;
         }
         int[] buf8 = null;
-        nint b8Ptr = 0;
+        Span<int> bs8 = new Span<int>((nint)0, 0);
         bool hasOrder8 = false;
         for (int p = 0; p < 4; p = p + 1) {
             int shift = p * 8;
             if (((varying >> shift) & 255) == 0) { continue; }
             int m = p == 3 ? m3 : m0;
-            nint cPtr = h8Ptr + (nint)((p << 8) * 4);
+            int cBase = p << 8;
             int offset = 0;
             for (int b = 0; b < 256; b = b + 1) {
-                int cnt = NativeMemory.At<int>(cPtr, b);
-                NativeMemory.At<int>(cPtr, b) = offset;
+                int cnt = hs8[cBase + b];
+                hs8[cBase + b] = offset;
                 offset = offset + cnt;
             }
             if (!hasOrder8) {
                 for (int i = 0; i < n; i = i + 1) {
-                    int d = ((NativeMemory.At<int>(kPtr, i) >> shift) & 255) ^ m;
-                    int dst = NativeMemory.At<int>(cPtr, d);
-                    NativeMemory.At<int>(oPtr, dst) = i;
-                    NativeMemory.At<int>(cPtr, d) = dst + 1;
+                    int d = ((ks[i] >> shift) & 255) ^ m;
+                    int dst = hs8[cBase + d];
+                    os[dst] = i;
+                    hs8[cBase + d] = dst + 1;
                 }
                 hasOrder8 = true;
             } else {
                 if (buf8 == null) {
                     buf8 = new int[n];
-                    b8Ptr = (nint)buf8;
+                    bs8 = new Span<int>((nint)buf8, n);
                 }
                 for (int i = 0; i < n; i = i + 1) {
-                    int row = NativeMemory.At<int>(oPtr, i);
-                    int d = ((NativeMemory.At<int>(kPtr, row) >> shift) & 255) ^ m;
-                    int dst = NativeMemory.At<int>(cPtr, d);
-                    NativeMemory.At<int>(b8Ptr, dst) = row;
-                    NativeMemory.At<int>(cPtr, d) = dst + 1;
+                    int row = os[i];
+                    int d = ((ks[row] >> shift) & 255) ^ m;
+                    int dst = hs8[cBase + d];
+                    bs8[dst] = row;
+                    hs8[cBase + d] = dst + 1;
                 }
                 int[] swap = order; order = buf8; buf8 = swap;
-                nint pSwap = oPtr; oPtr = b8Ptr; b8Ptr = pSwap;
+                Span<int> sSwap = os; os = bs8; bs8 = sSwap;
             }
         }
         return order;
@@ -176,12 +175,12 @@ internal class OrderIndex {
 
     private static int[] NumericLong(long[] keys, bool desc) {
         int n = keys.Length;
-        nint kPtr = (nint)keys;
-        long previous = NativeMemory.At<long>(kPtr, 0);
+        Span<long> ks = new Span<long>((nint)keys, n);
+        long previous = ks[0];
         bool ordered = true;
         bool reverse = true;
         for (int i = 1; i < n; i = i + 1) {
-            long value = NativeMemory.At<long>(kPtr, i);
+            long value = ks[i];
             if (desc ? previous >= value : previous <= value) { reverse = false; }
             else { ordered = false; }
             if (!ordered && !reverse) { break; }
@@ -189,92 +188,92 @@ internal class OrderIndex {
         }
         if (ordered) { return null; }
         int[] order = new int[n];
-        nint oPtr = (nint)order;
+        Span<int> os = new Span<int>((nint)order, n);
         if (reverse) {
-            for (int i = 0; i < n; i = i + 1) { NativeMemory.At<int>(oPtr, i) = n - 1 - i; }
+            for (int i = 0; i < n; i = i + 1) { os[i] = n - 1 - i; }
             return order;
         }
         if (n <= 48) {
-            NativeMemory.At<int>(oPtr, 0) = 0;
+            os[0] = 0;
             for (int i = 1; i < n; i = i + 1) {
-                long value = NativeMemory.At<long>(kPtr, i);
+                long value = ks[i];
                 int pos = i;
                 while (pos > 0) {
-                    int before = NativeMemory.At<int>(oPtr, pos - 1);
-                    long other = NativeMemory.At<long>(kPtr, before);
+                    int before = os[pos - 1];
+                    long other = ks[before];
                     if (desc ? other >= value : other <= value) { break; }
-                    NativeMemory.At<int>(oPtr, pos) = before;
+                    os[pos] = before;
                     pos = pos - 1;
                 }
-                NativeMemory.At<int>(oPtr, pos) = i;
+                os[pos] = i;
             }
             return order;
         }
-        long first = NativeMemory.At<long>(kPtr, 0);
+        long first = ks[0];
         long varying = 0L;
         if (n < 256) {
             // 4-bit radix (16 passes), single-pass histogram
             int[] hist = new int[256];
-            nint hPtr = (nint)hist;
+            Span<int> hs = new Span<int>((nint)hist, 256);
             int dMask = desc ? 15 : 0;
             int topMask = dMask ^ 8;
             for (int i = 0; i < n; i = i + 1) {
-                long v = NativeMemory.At<long>(kPtr, i);
+                long v = ks[i];
                 varying = varying | (first ^ v);
                 for (int p = 0; p < 16; p = p + 1) {
                     int m = p == 15 ? topMask : dMask;
                     int d = ((int)(v >> (p * 4)) & 15) ^ m;
                     int idx = (p << 4) + d;
-                    NativeMemory.At<int>(hPtr, idx) = NativeMemory.At<int>(hPtr, idx) + 1;
+                    hs[idx] = hs[idx] + 1;
                 }
             }
             int[] buffer = null;
-            nint bPtr = 0;
+            Span<int> bs = new Span<int>((nint)0, 0);
             bool hasOrder = false;
             for (int p = 0; p < 16; p = p + 1) {
                 int shift = p * 4;
                 if (((int)(varying >> shift) & 15) == 0) { continue; }
                 int m = p == 15 ? topMask : dMask;
-                nint cPtr = hPtr + (nint)((p << 4) * 4);
+                int cBase = p << 4;
                 int offset = 0;
                 for (int b = 0; b < 16; b = b + 1) {
-                    int cnt = NativeMemory.At<int>(cPtr, b);
-                    NativeMemory.At<int>(cPtr, b) = offset;
+                    int cnt = hs[cBase + b];
+                    hs[cBase + b] = offset;
                     offset = offset + cnt;
                 }
                 if (!hasOrder) {
                     for (int i = 0; i < n; i = i + 1) {
-                        int d = ((int)(NativeMemory.At<long>(kPtr, i) >> shift) & 15) ^ m;
-                        int dst = NativeMemory.At<int>(cPtr, d);
-                        NativeMemory.At<int>(oPtr, dst) = i;
-                        NativeMemory.At<int>(cPtr, d) = dst + 1;
+                        int d = ((int)(ks[i] >> shift) & 15) ^ m;
+                        int dst = hs[cBase + d];
+                        os[dst] = i;
+                        hs[cBase + d] = dst + 1;
                     }
                     hasOrder = true;
                 } else {
                     if (buffer == null) {
                         buffer = new int[n];
-                        bPtr = (nint)buffer;
+                        bs = new Span<int>((nint)buffer, n);
                     }
                     for (int i = 0; i < n; i = i + 1) {
-                        int row = NativeMemory.At<int>(oPtr, i);
-                        int d = ((int)(NativeMemory.At<long>(kPtr, row) >> shift) & 15) ^ m;
-                        int dst = NativeMemory.At<int>(cPtr, d);
-                        NativeMemory.At<int>(bPtr, dst) = row;
-                        NativeMemory.At<int>(cPtr, d) = dst + 1;
+                        int row = os[i];
+                        int d = ((int)(ks[row] >> shift) & 15) ^ m;
+                        int dst = hs[cBase + d];
+                        bs[dst] = row;
+                        hs[cBase + d] = dst + 1;
                     }
                     int[] swap = order; order = buffer; buffer = swap;
-                    nint pSwap = oPtr; oPtr = bPtr; bPtr = pSwap;
+                    Span<int> sSwap = os; os = bs; bs = sSwap;
                 }
             }
             return order;
         }
         // 8-bit radix (8 passes), single-pass 8x256 histogram
         int[] hist8 = new int[2048];
-        nint h8Ptr = (nint)hist8;
+        Span<int> hs8 = new Span<int>((nint)hist8, 2048);
         int m0 = desc ? 255 : 0;
         int m7 = m0 ^ 128;
         for (int i = 0; i < n; i = i + 1) {
-            long v = NativeMemory.At<long>(kPtr, i);
+            long v = ks[i];
             varying = varying | (first ^ v);
             int d0 = ((int)v & 255) ^ m0;
             int d1 = 256 + (((int)(v >> 8) & 255) ^ m0);
@@ -284,51 +283,51 @@ internal class OrderIndex {
             int d5 = 1280 + (((int)(v >> 40) & 255) ^ m0);
             int d6 = 1536 + (((int)(v >> 48) & 255) ^ m0);
             int d7 = 1792 + (((int)(v >> 56) & 255) ^ m7);
-            NativeMemory.At<int>(h8Ptr, d0) = NativeMemory.At<int>(h8Ptr, d0) + 1;
-            NativeMemory.At<int>(h8Ptr, d1) = NativeMemory.At<int>(h8Ptr, d1) + 1;
-            NativeMemory.At<int>(h8Ptr, d2) = NativeMemory.At<int>(h8Ptr, d2) + 1;
-            NativeMemory.At<int>(h8Ptr, d3) = NativeMemory.At<int>(h8Ptr, d3) + 1;
-            NativeMemory.At<int>(h8Ptr, d4) = NativeMemory.At<int>(h8Ptr, d4) + 1;
-            NativeMemory.At<int>(h8Ptr, d5) = NativeMemory.At<int>(h8Ptr, d5) + 1;
-            NativeMemory.At<int>(h8Ptr, d6) = NativeMemory.At<int>(h8Ptr, d6) + 1;
-            NativeMemory.At<int>(h8Ptr, d7) = NativeMemory.At<int>(h8Ptr, d7) + 1;
+            hs8[d0] = hs8[d0] + 1;
+            hs8[d1] = hs8[d1] + 1;
+            hs8[d2] = hs8[d2] + 1;
+            hs8[d3] = hs8[d3] + 1;
+            hs8[d4] = hs8[d4] + 1;
+            hs8[d5] = hs8[d5] + 1;
+            hs8[d6] = hs8[d6] + 1;
+            hs8[d7] = hs8[d7] + 1;
         }
         int[] buf8 = null;
-        nint b8Ptr = 0;
+        Span<int> bs8 = new Span<int>((nint)0, 0);
         bool hasOrder8 = false;
         for (int p = 0; p < 8; p = p + 1) {
             int shift = p * 8;
             if (((int)(varying >> shift) & 255) == 0) { continue; }
             int m = p == 7 ? m7 : m0;
-            nint cPtr = h8Ptr + (nint)((p << 8) * 4);
+            int cBase = p << 8;
             int offset = 0;
             for (int b = 0; b < 256; b = b + 1) {
-                int cnt = NativeMemory.At<int>(cPtr, b);
-                NativeMemory.At<int>(cPtr, b) = offset;
+                int cnt = hs8[cBase + b];
+                hs8[cBase + b] = offset;
                 offset = offset + cnt;
             }
             if (!hasOrder8) {
                 for (int i = 0; i < n; i = i + 1) {
-                    int d = ((int)(NativeMemory.At<long>(kPtr, i) >> shift) & 255) ^ m;
-                    int dst = NativeMemory.At<int>(cPtr, d);
-                    NativeMemory.At<int>(oPtr, dst) = i;
-                    NativeMemory.At<int>(cPtr, d) = dst + 1;
+                    int d = ((int)(ks[i] >> shift) & 255) ^ m;
+                    int dst = hs8[cBase + d];
+                    os[dst] = i;
+                    hs8[cBase + d] = dst + 1;
                 }
                 hasOrder8 = true;
             } else {
                 if (buf8 == null) {
                     buf8 = new int[n];
-                    b8Ptr = (nint)buf8;
+                    bs8 = new Span<int>((nint)buf8, n);
                 }
                 for (int i = 0; i < n; i = i + 1) {
-                    int row = NativeMemory.At<int>(oPtr, i);
-                    int d = ((int)(NativeMemory.At<long>(kPtr, row) >> shift) & 255) ^ m;
-                    int dst = NativeMemory.At<int>(cPtr, d);
-                    NativeMemory.At<int>(b8Ptr, dst) = row;
-                    NativeMemory.At<int>(cPtr, d) = dst + 1;
+                    int row = os[i];
+                    int d = ((int)(ks[row] >> shift) & 255) ^ m;
+                    int dst = hs8[cBase + d];
+                    bs8[dst] = row;
+                    hs8[cBase + d] = dst + 1;
                 }
                 int[] swap = order; order = buf8; buf8 = swap;
-                nint pSwap = oPtr; oPtr = b8Ptr; b8Ptr = pSwap;
+                Span<int> sSwap = os; os = bs8; bs8 = sSwap;
             }
         }
         return order;
@@ -340,67 +339,69 @@ internal class OrderIndex {
         if (a == (nint)0) { return !desc; }
         if (b == (nint)0) { return desc; }
         int minLen = la < lb ? la : lb;
+        ReadOnlySpan<byte> sa = new ReadOnlySpan<byte>(a, minLen);
+        ReadOnlySpan<byte> sb = new ReadOnlySpan<byte>(b, minLen);
         int off = 0;
         while (off + 8 <= minLen) {
-            ulong wa = NativeMemory.ReadUnaligned<ulong>(a + (nint)off);
-            ulong wb = NativeMemory.ReadUnaligned<ulong>(b + (nint)off);
+            ulong wa = BinaryPrimitives.ReadUInt64BigEndian(sa.Slice(off, 8));
+            ulong wb = BinaryPrimitives.ReadUInt64BigEndian(sb.Slice(off, 8));
             if (wa != wb) {
-                bool lt = BitOperations.ByteSwap(wa) < BitOperations.ByteSwap(wb);
+                bool lt = wa < wb;
                 return desc ? !lt : lt;
             }
             off = off + 8;
         }
         if (off + 4 <= minLen) {
-            uint wa4 = NativeMemory.ReadUnaligned<uint>(a + (nint)off);
-            uint wb4 = NativeMemory.ReadUnaligned<uint>(b + (nint)off);
+            uint wa4 = BinaryPrimitives.ReadUInt32BigEndian(sa.Slice(off, 4));
+            uint wb4 = BinaryPrimitives.ReadUInt32BigEndian(sb.Slice(off, 4));
             if (wa4 != wb4) {
-                bool lt = BitOperations.ByteSwap(wa4) < BitOperations.ByteSwap(wb4);
+                bool lt = wa4 < wb4;
                 return desc ? !lt : lt;
             }
             off = off + 4;
         }
         while (off < minLen) {
-            uint ca = (uint)NativeMemory.At<byte>(a, (long)off);
-            uint cb = (uint)NativeMemory.At<byte>(b, (long)off);
+            uint ca = (uint)sa[off];
+            uint cb = (uint)sb[off];
             if (ca != cb) { return desc ? ca > cb : ca < cb; }
             off = off + 1;
         }
         return desc ? la >= lb : la <= lb;
     }
 
-    private static int[] TextPtr(nint kPtrs, nint kLens, int n, bool desc) {
+    private static int[] TextSpan(Span<nint> kPtrs, Span<int> kLens, int n, bool desc) {
         int start = 1;
         while (start < n && OrderIndex.TakeLeftPtr(
-                NativeMemory.At<nint>(kPtrs, (long)(start - 1)), NativeMemory.At<int>(kLens, (long)(start - 1)),
-                NativeMemory.At<nint>(kPtrs, (long)start), NativeMemory.At<int>(kLens, (long)start), desc)) {
+                kPtrs[start - 1], kLens[start - 1],
+                kPtrs[start], kLens[start], desc)) {
             start = start + 1;
         }
         if (start == n) { return null; }
         int[] order = new int[n];
-        nint oPtr = (nint)order;
-        for (int i = 0; i < n; i = i + 1) { NativeMemory.At<int>(oPtr, i) = i; }
+        Span<int> os = new Span<int>((nint)order, n);
+        for (int i = 0; i < n; i = i + 1) { os[i] = i; }
         int run = 16;
         for (int lo = 0; lo < n; lo = lo + run) {
             int hi = n - lo < run ? n : lo + run;
             for (int i = lo + 1; i < hi; i = i + 1) {
-                int idx = NativeMemory.At<int>(oPtr, i);
-                nint key = NativeMemory.At<nint>(kPtrs, (long)idx);
-                int keyLen = NativeMemory.At<int>(kLens, (long)idx);
+                int idx = os[i];
+                nint key = kPtrs[idx];
+                int keyLen = kLens[idx];
                 int pos = i;
                 while (pos > lo) {
-                    int before = NativeMemory.At<int>(oPtr, pos - 1);
+                    int before = os[pos - 1];
                     if (OrderIndex.TakeLeftPtr(
-                            NativeMemory.At<nint>(kPtrs, (long)before), NativeMemory.At<int>(kLens, (long)before),
+                            kPtrs[before], kLens[before],
                             key, keyLen, desc)) { break; }
-                    NativeMemory.At<int>(oPtr, pos) = before;
+                    os[pos] = before;
                     pos = pos - 1;
                 }
-                NativeMemory.At<int>(oPtr, pos) = idx;
+                os[pos] = idx;
             }
         }
         if (n <= run) { return order; }
         int[] buffer = new int[n];
-        nint bPtr = (nint)buffer;
+        Span<int> bs = new Span<int>((nint)buffer, n);
         int width = run;
         while (width < n) {
             int lo = 0;
@@ -408,56 +409,56 @@ internal class OrderIndex {
                 int mid = n - lo < width ? n : lo + width;
                 int hi = n - mid < width ? n : mid + width;
                 if (mid >= hi) {
-                    NativeMemory.Copy(bPtr + (nint)(lo * 4), oPtr + (nint)(lo * 4), (hi - lo) * 4);
+                    Buffer.BlockCopy(order, lo, buffer, lo, hi - lo);
                     lo = hi;
                     continue;
                 }
-                int mLeft = NativeMemory.At<int>(oPtr, mid - 1);
-                int mRight = NativeMemory.At<int>(oPtr, mid);
+                int mLeft = os[mid - 1];
+                int mRight = os[mid];
                 if (OrderIndex.TakeLeftPtr(
-                        NativeMemory.At<nint>(kPtrs, (long)mLeft), NativeMemory.At<int>(kLens, (long)mLeft),
-                        NativeMemory.At<nint>(kPtrs, (long)mRight), NativeMemory.At<int>(kLens, (long)mRight), desc)) {
-                    NativeMemory.Copy(bPtr + (nint)(lo * 4), oPtr + (nint)(lo * 4), (hi - lo) * 4);
+                        kPtrs[mLeft], kLens[mLeft],
+                        kPtrs[mRight], kLens[mRight], desc)) {
+                    Buffer.BlockCopy(order, lo, buffer, lo, hi - lo);
                     lo = hi;
                     continue;
                 }
                 int l = lo;
                 int r = mid;
                 int o = lo;
-                int a = NativeMemory.At<int>(oPtr, l);
-                int b = NativeMemory.At<int>(oPtr, r);
-                nint ka = NativeMemory.At<nint>(kPtrs, (long)a);
-                int la = NativeMemory.At<int>(kLens, (long)a);
-                nint kb = NativeMemory.At<nint>(kPtrs, (long)b);
-                int lb = NativeMemory.At<int>(kLens, (long)b);
+                int a = os[l];
+                int b = os[r];
+                nint ka = kPtrs[a];
+                int la = kLens[a];
+                nint kb = kPtrs[b];
+                int lb = kLens[b];
                 while (true) {
                     if (OrderIndex.TakeLeftPtr(ka, la, kb, lb, desc)) {
-                        NativeMemory.At<int>(bPtr, o) = a;
+                        bs[o] = a;
                         o = o + 1;
                         l = l + 1;
                         if (l >= mid) { break; }
-                        a = NativeMemory.At<int>(oPtr, l);
-                        ka = NativeMemory.At<nint>(kPtrs, (long)a);
-                        la = NativeMemory.At<int>(kLens, (long)a);
+                        a = os[l];
+                        ka = kPtrs[a];
+                        la = kLens[a];
                     } else {
-                        NativeMemory.At<int>(bPtr, o) = b;
+                        bs[o] = b;
                         o = o + 1;
                         r = r + 1;
                         if (r >= hi) { break; }
-                        b = NativeMemory.At<int>(oPtr, r);
-                        kb = NativeMemory.At<nint>(kPtrs, (long)b);
-                        lb = NativeMemory.At<int>(kLens, (long)b);
+                        b = os[r];
+                        kb = kPtrs[b];
+                        lb = kLens[b];
                     }
                 }
                 if (l < mid) {
-                    NativeMemory.Copy(bPtr + (nint)(o * 4), oPtr + (nint)(l * 4), (mid - l) * 4);
+                    Buffer.BlockCopy(order, l, buffer, o, mid - l);
                 } else if (r < hi) {
-                    NativeMemory.Copy(bPtr + (nint)(o * 4), oPtr + (nint)(r * 4), (hi - r) * 4);
+                    Buffer.BlockCopy(order, r, buffer, o, hi - r);
                 }
                 lo = hi;
             }
             int[] swap = order; order = buffer; buffer = swap;
-            nint pSwap = oPtr; oPtr = bPtr; bPtr = pSwap;
+            Span<int> sSwap = os; os = bs; bs = sSwap;
             width = n - width <= width ? n : width + width;
         }
         return order;
@@ -466,18 +467,18 @@ internal class OrderIndex {
     internal static int[] Text(List<string> keys, int n, bool desc) {
         nint[] keyPtrs = new nint[n];
         int[] keyLens = new int[n];
-        nint kPtrs = (nint)keyPtrs;
-        nint kLens = (nint)keyLens;
+        Span<nint> kPtrs = new Span<nint>((nint)keyPtrs, n);
+        Span<int> kLens = new Span<int>((nint)keyLens, n);
         for (int i = 0; i < n; i = i + 1) {
             string s = keys[i];
             if (s == null) {
-                NativeMemory.At<nint>(kPtrs, (long)i) = (nint)0;
-                NativeMemory.At<int>(kLens, (long)i) = -1;
+                kPtrs[i] = (nint)0;
+                kLens[i] = -1;
             } else {
-                NativeMemory.At<nint>(kPtrs, (long)i) = (nint)s;
-                NativeMemory.At<int>(kLens, (long)i) = s.Length;
+                kPtrs[i] = (nint)s;
+                kLens[i] = s.Length;
             }
         }
-        return OrderIndex.TextPtr(kPtrs, kLens, n, desc);
+        return OrderIndex.TextSpan(kPtrs, kLens, n, desc);
     }
 }

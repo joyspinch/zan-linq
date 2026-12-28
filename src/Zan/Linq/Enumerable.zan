@@ -436,8 +436,8 @@ public partial class Enumerable {
         if (order == null) { return Enumerable.ToList<T>(src); }
         int n = order.Length;
         List<T> result = new List<T>(n);
-        nint op = (nint)order;
-        for (int i = 0; i < n; i++) { result.Add(src[NativeMemory.At<int>(op, (long)i)]); }
+        Span<int> ord = new Span<int>((nint)order, n);
+        for (int i = 0; i < n; i++) { result.Add(src[ord[i]]); }
         return result;
     }
 
@@ -447,9 +447,9 @@ public partial class Enumerable {
         int n = src.Count;
         int version = src.GetVersion();
         int[] keys = new int[n];
-        nint kp = (nint)keys;
+        Span<int> ks = new Span<int>((nint)keys, n);
         for (int i = 0; i < n; i++) {
-            NativeMemory.At<int>(kp, (long)i) = key(src[i]);
+            ks[i] = key(src[i]);
             Enumerable.CheckVersion<T>(src, version);
         }
         return Enumerable.OrderedCopy<T>(src, OrderIndex.Numeric(keys, null, sign < 0));
@@ -461,9 +461,9 @@ public partial class Enumerable {
         int n = src.Count;
         int version = src.GetVersion();
         long[] keys = new long[n];
-        nint kp = (nint)keys;
+        Span<long> ks = new Span<long>((nint)keys, n);
         for (int i = 0; i < n; i++) {
-            NativeMemory.At<long>(kp, (long)i) = key(src[i]);
+            ks[i] = key(src[i]);
             Enumerable.CheckVersion<T>(src, version);
         }
         return Enumerable.OrderedCopy<T>(src, OrderIndex.Numeric(null, keys, desc));
@@ -475,7 +475,7 @@ public partial class Enumerable {
         int n = src.Count;
         int version = src.GetVersion();
         long[] keys = new long[n];
-        nint kp = (nint)keys;
+        Span<long> ks = new Span<long>((nint)keys, n);
         for (int i = 0; i < n; i++) {
             T item = src[i];
             int first = key1(item);
@@ -483,7 +483,7 @@ public partial class Enumerable {
             int second = key2(item);
             Enumerable.CheckVersion<T>(src, version);
             // 高位按有符号顺序，低位平移到无符号区间，保留两级完整 Int32 精度。
-            NativeMemory.At<long>(kp, (long)i) = ((long)first << 32) | ((long)second + 2147483648L);
+            ks[i] = ((long)first << 32) | ((long)second + 2147483648L);
         }
         return Enumerable.OrderedCopy<T>(src, OrderIndex.Numeric(null, keys, false));
     }
@@ -507,9 +507,9 @@ public partial class Enumerable {
         int n = src.Count;
         int version = src.GetVersion();
         long[] keys = new long[n];
-        nint kp = (nint)keys;
+        Span<long> ks = new Span<long>((nint)keys, n);
         for (int i = 0; i < n; i++) {
-            NativeMemory.At<long>(kp, (long)i) = OrderIndex.DoubleKey(key(src[i]));
+            ks[i] = OrderIndex.DoubleKey(key(src[i]));
             Enumerable.CheckVersion<T>(src, version);
         }
         return Enumerable.OrderedCopy<T>(src, OrderIndex.Numeric(null, keys, desc));
@@ -559,8 +559,8 @@ public partial class Enumerable {
         int n = Enumerable.SortLength<T, int>(src, keys);
         if (n < 2) { return Enumerable.ToList<T>(src); }
         int[] values = new int[n];
-        nint vp = (nint)values;
-        for (int i = 0; i < n; i++) { NativeMemory.At<int>(vp, (long)i) = keys[i]; }
+        Span<int> vs = new Span<int>((nint)values, n);
+        for (int i = 0; i < n; i++) { vs[i] = keys[i]; }
         return Enumerable.OrderedCopy<T>(src, OrderIndex.Numeric(values, null, sign < 0));
     }
 
@@ -568,8 +568,8 @@ public partial class Enumerable {
         int n = Enumerable.SortLength<T, long>(src, keys);
         if (n < 2) { return Enumerable.ToList<T>(src); }
         long[] values = new long[n];
-        nint vp = (nint)values;
-        for (int i = 0; i < n; i++) { NativeMemory.At<long>(vp, (long)i) = keys[i]; }
+        Span<long> vs = new Span<long>((nint)values, n);
+        for (int i = 0; i < n; i++) { vs[i] = keys[i]; }
         return Enumerable.OrderedCopy<T>(src, OrderIndex.Numeric(null, values, sign < 0));
     }
 
@@ -583,8 +583,8 @@ public partial class Enumerable {
         int n = Enumerable.SortLength<T, double>(src, keys);
         if (n < 2) { return Enumerable.ToList<T>(src); }
         long[] values = new long[n];
-        nint vp = (nint)values;
-        for (int i = 0; i < n; i++) { NativeMemory.At<long>(vp, (long)i) = OrderIndex.DoubleKey(keys[i]); }
+        Span<long> vs = new Span<long>((nint)values, n);
+        for (int i = 0; i < n; i++) { vs[i] = OrderIndex.DoubleKey(keys[i]); }
         return Enumerable.OrderedCopy<T>(src, OrderIndex.Numeric(null, values, desc));
     }
 

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Interop;
 
 namespace Zan.Linq;
 
@@ -39,19 +38,19 @@ internal class JoinRows<K> {
                 return;
             }
             this.links = new int[this.count];
-            nint lp0 = (nint)this.links;
-            NativeMemory.At<int>(lp0, this.pairHead) = -this.pairTail;
-            NativeMemory.At<int>(lp0, this.pairTail) = this.pairTail;
+            Span<int> ls0 = new Span<int>((nint)this.links, this.count);
+            ls0[this.pairHead] = -this.pairTail;
+            ls0[this.pairTail] = this.pairTail;
         }
-        nint lp = (nint)this.links;
-        int tail = -NativeMemory.At<int>(lp, head);
+        Span<int> ls = new Span<int>((nint)this.links, this.count);
+        int tail = -ls[head];
         if (tail == 0) {
-            NativeMemory.At<int>(lp, pos) = pos;
+            ls[pos] = pos;
         } else {
-            NativeMemory.At<int>(lp, pos) = NativeMemory.At<int>(lp, tail);
-            NativeMemory.At<int>(lp, tail) = pos;
+            ls[pos] = ls[tail];
+            ls[tail] = pos;
         }
-        NativeMemory.At<int>(lp, head) = -pos;
+        ls[head] = -pos;
     }
 
     [AlwaysInline]
@@ -68,8 +67,9 @@ internal class JoinRows<K> {
         if (this.links == null) {
             return this.pairTail != 0 && pos == this.pairHead ? this.pairTail : this.count;
         }
-        int link = NativeMemory.At<int>((nint)this.links, pos);
-        if (link < 0) { return NativeMemory.At<int>((nint)this.links, -link); }
+        Span<int> ls = new Span<int>((nint)this.links, this.count);
+        int link = ls[pos];
+        if (link < 0) { return ls[-link]; }
         return link > pos ? link : this.count;
     }
 }
