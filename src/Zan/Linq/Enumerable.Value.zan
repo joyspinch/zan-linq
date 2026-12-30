@@ -6,7 +6,7 @@ namespace Zan.Linq;
 // 终结操作和游标在回调返回后立即检查版本，防止短路返回或继续调用下游委托。
 internal class ValueCallbacks {
     [AlwaysInline]
-    public static int CountMatches<T>(List<T> src, int start, Predicate<T> pred) {
+    public static int CountMatches<T>(List<T> src, int start, Predicate<T>? pred) {
         if (src == null || pred == null) { return 0; }
         int count = 0;
         int n = src.Count;
@@ -18,21 +18,21 @@ internal class ValueCallbacks {
     }
 
     [AlwaysInline]
-    public static bool Matches<T>(List<T> src, int version, Predicate<T> pred, T item) {
-        bool match = pred(item);
+    public static bool Matches<T>(List<T> src, int version, Predicate<T>? pred, T item) {
+        bool match = pred!(item);
         Enumerable.CheckVersion<T>(src, version);
         return match;
     }
 
     [AlwaysInline]
-    public static R Project<T, R>(List<T> src, int version, Selector<T, R> sel, T item) {
-        R value = sel(item);
+    public static R Project<T, R>(List<T> src, int version, Selector<T, R>? sel, T item) {
+        R value = sel!(item);
         Enumerable.CheckVersion<T>(src, version);
         return value;
     }
 
     // 组合查询可以重复求值。若前一段回调修改了源列表，跳过后一段并交由外层迭代的 CheckVersion 抛出异常。
-    public static Predicate<T> Combine<T>(List<T> src, Predicate<T> first, Predicate<T> next) {
+    public static Predicate<T>? Combine<T>(List<T> src, Predicate<T>? first, Predicate<T> next) {
         if (src == null || first == null || next == null) { return null; }
         Predicate<T> both = (T item) => {
             int version = src.GetVersion();
@@ -43,7 +43,7 @@ internal class ValueCallbacks {
         return both;
     }
 
-    public static Selector<T, S> Compose<T, R, S>(List<T> src, Selector<T, R> first, Selector<R, S> next) {
+    public static Selector<T, S>? Compose<T, R, S>(List<T> src, Selector<T, R> first, Selector<R, S> next) {
         if (src == null || first == null || next == null) { return null; }
         Selector<T, S> both = (T item) => {
             int version = src.GetVersion();
@@ -72,7 +72,7 @@ public partial class Enumerable {
     public static int Sum(this ValueWhereIterator<int> seq) {
         if (seq.src == null || seq.pred == null) { return 0; }
         List<int> src = seq.src;
-        Predicate<int> pred = seq.pred;
+        Predicate<int>? pred = seq.pred;
         int version = src.GetVersion();
         int n = src.Count;
         int total = 0;
@@ -87,7 +87,7 @@ public partial class Enumerable {
     public static int Sum<T>(this ValueSelectIterator<T, int> seq) {
         if (seq.src == null || seq.selector == null) { return 0; }
         List<T> src = seq.src;
-        Selector<T, int> sel = seq.selector;
+        Selector<T, int>? sel = seq.selector;
         int version = src.GetVersion();
         int n = src.Count;
         int total = 0;
@@ -101,15 +101,15 @@ public partial class Enumerable {
     public static int Sum<T>(this ValueWhereSelectIterator<T, int> seq) {
         if (seq.src == null || seq.pred == null || seq.selector == null) { return 0; }
         List<T> src = seq.src;
-        Predicate<T> pred = seq.pred;
-        Selector<T, int> sel = seq.selector;
+        Predicate<T>? pred = seq.pred;
+        Selector<T, int>? sel = seq.selector;
         int version = src.GetVersion();
         int n = src.Count;
         int total = 0;
         for (int i = 0; i < n; i++) {
             T item = src[i];
             if (ValueCallbacks.Matches<T>(src, version, pred, item)) {
-                total = total + ValueCallbacks.Project<T, int>(src, version, sel, item);
+                total = total + ValueCallbacks.Project<T, int>(src, version, sel!, item);
             }
         }
         return total;
@@ -158,13 +158,13 @@ public partial class Enumerable {
     public static int Sum(this ValueSkipWhereIterator<int> seq) {
         if (seq.src == null || seq.pred == null) { return 0; }
         List<int> src = seq.src;
-        Predicate<int> pred = seq.pred;
+        Predicate<int>? pred = seq.pred;
         int version = src.GetVersion();
         int n = src.Count;
         int total = 0;
         for (int i = seq.skipCount; i < n; i = i + 1) {
             int item = src[i];
-            if (ValueCallbacks.Matches<int>(src, version, pred, item)) { total = total + item; }
+            if (ValueCallbacks.Matches<int>(src, version, pred!, item)) { total = total + item; }
         }
         return total;
     }
@@ -173,12 +173,12 @@ public partial class Enumerable {
     public static int Sum<T>(this ValueSkipSelectIterator<T, int> seq) {
         if (seq.src == null || seq.selector == null) { return 0; }
         List<T> src = seq.src;
-        Selector<T, int> sel = seq.selector;
+        Selector<T, int>? sel = seq.selector;
         int version = src.GetVersion();
         int n = src.Count;
         int total = 0;
         for (int i = seq.skipCount; i < n; i = i + 1) {
-            total = total + ValueCallbacks.Project<T, int>(src, version, sel, src[i]);
+            total = total + ValueCallbacks.Project<T, int>(src, version, sel!, src[i]);
         }
         return total;
     }
@@ -199,13 +199,13 @@ public partial class Enumerable {
     public static long Sum(this ValueWhereIterator<long> seq) {
         if (seq.src == null || seq.pred == null) { return 0L; }
         List<long> src = seq.src;
-        Predicate<long> pred = seq.pred;
+        Predicate<long>? pred = seq.pred;
         int version = src.GetVersion();
         int n = src.Count;
         long total = 0L;
         for (int i = 0; i < n; i = i + 1) {
             long item = src[i];
-            if (ValueCallbacks.Matches<long>(src, version, pred, item)) { total = total + item; }
+            if (ValueCallbacks.Matches<long>(src, version, pred!, item)) { total = total + item; }
         }
         return total;
     }
@@ -214,12 +214,12 @@ public partial class Enumerable {
     public static long Sum<T>(this ValueSelectIterator<T, long> seq) {
         if (seq.src == null || seq.selector == null) { return 0L; }
         List<T> src = seq.src;
-        Selector<T, long> sel = seq.selector;
+        Selector<T, long>? sel = seq.selector;
         int version = src.GetVersion();
         int n = src.Count;
         long total = 0L;
         for (int i = 0; i < n; i = i + 1) {
-            total = total + ValueCallbacks.Project<T, long>(src, version, sel, src[i]);
+            total = total + ValueCallbacks.Project<T, long>(src, version, sel!, src[i]);
         }
         return total;
     }
@@ -228,15 +228,15 @@ public partial class Enumerable {
     public static long Sum<T>(this ValueWhereSelectIterator<T, long> seq) {
         if (seq.src == null || seq.pred == null || seq.selector == null) { return 0L; }
         List<T> src = seq.src;
-        Predicate<T> pred = seq.pred;
-        Selector<T, long> sel = seq.selector;
+        Predicate<T>? pred = seq.pred;
+        Selector<T, long>? sel = seq.selector;
         int version = src.GetVersion();
         int n = src.Count;
         long total = 0L;
         for (int i = 0; i < n; i++) {
             T item = src[i];
             if (ValueCallbacks.Matches<T>(src, version, pred, item)) {
-                total = total + ValueCallbacks.Project<T, long>(src, version, sel, item);
+                total = total + ValueCallbacks.Project<T, long>(src, version, sel!, item);
             }
         }
         return total;

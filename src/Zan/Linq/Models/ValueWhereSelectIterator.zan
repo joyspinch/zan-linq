@@ -6,14 +6,14 @@ namespace Zan.Linq;
 // 零分配 Where + Select 融合迭代器
 public struct ValueWhereSelectIterator<T, R> {
     public List<T> src;
-    public Predicate<T> pred;
-    public Selector<T, R> selector;
+    public Predicate<T>? pred;
+    public Selector<T, R>? selector;
     int version;
     int index;
     R current;
 
     [AlwaysInline]
-    public ValueWhereSelectIterator(List<T> src, Predicate<T> pred, Selector<T, R> selector) {
+    public ValueWhereSelectIterator(List<T> src, Predicate<T>? pred, Selector<T, R>? selector) {
         this.src = src;
         this.version = src == null ? 0 : src.GetVersion();
         this.pred = pred;
@@ -23,14 +23,14 @@ public struct ValueWhereSelectIterator<T, R> {
 
     [AlwaysInline]
     public ValueWhereSelectIterator<T, S> Select<S>(Selector<R, S> nextSelector) {
-        return new ValueWhereSelectIterator<T, S>(this.src, this.pred, ValueCallbacks.Compose<T, R, S>(this.src, this.selector, nextSelector));
+        return new ValueWhereSelectIterator<T, S>(this.src, this.pred, ValueCallbacks.Compose<T, R, S>(this.src, this.selector!, nextSelector));
     }
 
     [AlwaysInline]
     public List<R> ToList() {
         List<T> src = this.src;
-        Predicate<T> pred = this.pred;
-        Selector<T, R> sel = this.selector;
+        Predicate<T>? pred = this.pred;
+        Selector<T, R>? sel = this.selector;
         if (src == null || pred == null || sel == null) { return new List<R>(); }
         int n = src.Count;
         int initCap = n >= 64 ? 64 : n;
@@ -53,8 +53,8 @@ public struct ValueWhereSelectIterator<T, R> {
 
     public R First() {
         List<T> src = this.src;
-        Predicate<T> pred = this.pred;
-        Selector<T, R> sel = this.selector;
+        Predicate<T>? pred = this.pred;
+        Selector<T, R>? sel = this.selector;
         if (src != null && pred != null && sel != null) {
             int n = src.Count;
             int version = src.GetVersion();
@@ -70,8 +70,8 @@ public struct ValueWhereSelectIterator<T, R> {
 
     public R FirstOrDefault(R dflt) {
         List<T> src = this.src;
-        Predicate<T> pred = this.pred;
-        Selector<T, R> sel = this.selector;
+        Predicate<T>? pred = this.pred;
+        Selector<T, R>? sel = this.selector;
         if (src != null && pred != null && sel != null) {
             int n = src.Count;
             int version = src.GetVersion();
@@ -87,7 +87,7 @@ public struct ValueWhereSelectIterator<T, R> {
 
     public bool Any() {
         List<T> src = this.src;
-        Predicate<T> pred = this.pred;
+        Predicate<T>? pred = this.pred;
         if (src == null || pred == null || this.selector == null) { return false; }
         int n = src.Count;
         int version = src.GetVersion();
@@ -99,8 +99,8 @@ public struct ValueWhereSelectIterator<T, R> {
 
     public void ForEach(Action<R> action) {
         List<T> src = this.src;
-        Predicate<T> pred = this.pred;
-        Selector<T, R> sel = this.selector;
+        Predicate<T>? pred = this.pred;
+        Selector<T, R>? sel = this.selector;
         if (src == null || pred == null || sel == null || action == null) { return; }
         int n = src.Count;
         int version = src.GetVersion();
@@ -117,8 +117,8 @@ public struct ValueWhereSelectIterator<T, R> {
     public int Sum(KeySelector<R> key) {
         int total = 0;
         List<T> src = this.src;
-        Predicate<T> pred = this.pred;
-        Selector<T, R> sel = this.selector;
+        Predicate<T>? pred = this.pred;
+        Selector<T, R>? sel = this.selector;
         if (src == null || pred == null || sel == null || key == null) { return 0; }
         int n = src.Count;
         int version = src.GetVersion();
@@ -136,8 +136,8 @@ public struct ValueWhereSelectIterator<T, R> {
     public long SumLong(LongKeySelector<R> key) {
         long total = 0L;
         List<T> src = this.src;
-        Predicate<T> pred = this.pred;
-        Selector<T, R> sel = this.selector;
+        Predicate<T>? pred = this.pred;
+        Selector<T, R>? sel = this.selector;
         if (src == null || pred == null || sel == null || key == null) { return 0L; }
         int n = src.Count;
         int version = src.GetVersion();
@@ -164,7 +164,7 @@ public struct ValueWhereSelectIterator<T, R> {
             T item = this.src[this.index];
             this.index = this.index + 1;
             if (ValueCallbacks.Matches<T>(this.src, this.version, this.pred, item)) {
-                this.current = ValueCallbacks.Project<T, R>(this.src, this.version, this.selector, item);
+                this.current = ValueCallbacks.Project<T, R>(this.src, this.version, this.selector!, item);
                 return true;
             }
         }
