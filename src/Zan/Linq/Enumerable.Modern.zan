@@ -27,8 +27,8 @@ public partial class Enumerable {
     }
 
     // 每个输入只求键一次。尚未遍历的列表也要在每次回调后检查，避免继续执行有副作用的选择器。
-    private static void CollectKeys<T, K>(List<T> src, Selector<T, K> keySelector, Dict<K, bool> seen,
-        List<K> small, List<T> output, List<T> pending) {
+    private static void CollectKeys<T, K>(List<T>? src, Selector<T, K> keySelector, Dict<K, bool>? seen,
+        List<K> small, List<T>? output, List<T>? pending) {
         if (src == null || src.Count == 0) { return; }
         int version = src.GetVersion();
         int pendingVersion = pending == null ? 0 : pending.GetVersion();
@@ -41,24 +41,24 @@ public partial class Enumerable {
             if (small != null) {
                 if (Enumerable.FindSetKey<K>(small, key) >= 0) { continue; }
                 small.Add(key);
-            } else if (!seen.TryAdd(key, true)) { continue; }
+            } else if (!seen!.TryAdd(key, true)) { continue; }
             if (output != null) { output.Add(item); }
         }
     }
 
     // 差集先登记排除键，其他操作直接按输入顺序输出首项。
-    private static List<T> CombineBy<T, K>(List<T> first, List<T> second, Selector<T, K> keySelector, bool excludeFirst) {
+    private static List<T> CombineBy<T, K>(List<T> first, List<T>? second, Selector<T, K> keySelector, bool excludeFirst) {
         int n = first == null ? 0 : first.Count;
         int m = second == null ? 0 : second.Count;
         if (keySelector == null || (m == 0 && (n == 0 || excludeFirst))) { return new List<T>(); }
-        Dict<K, bool> seen = null;
-        List<K> small = null;
+        Dict<K, bool>? seen = null;
+        List<K>? small = null;
         // 按总项数限制线性扫描，避免字符串键反复比较。相减判断可避免长度相加溢出。
         if (n <= 4 - m) { small = new List<K>(n + m); }
         else { seen = new Dict<K, bool>(); }
         List<T> result = new List<T>();
-        Enumerable.CollectKeys<T, K>(first, keySelector, seen, small, excludeFirst ? null : result, second);
-        Enumerable.CollectKeys<T, K>(second, keySelector, seen, small, result, null);
+        Enumerable.CollectKeys<T, K>(first, keySelector, seen, small!, excludeFirst ? null : result, second);
+        Enumerable.CollectKeys<T, K>(second, keySelector, seen!, small!, result, null);
         return result;
     }
 
@@ -74,11 +74,11 @@ public partial class Enumerable {
     public static List<T> IntersectBy<T, K>(this List<T> first, List<T> second, Selector<T, K> keySelector) {
         List<T> result = new List<T>();
         if (first == null || second == null || first.Count == 0 || second.Count == 0 || keySelector == null) { return result; }
-        Dict<K, bool> remaining = null;
-        List<K> small = null;
+        Dict<K, bool>? remaining = null;
+        List<K>? small = null;
         if (first.Count <= 4 - second.Count) { small = new List<K>(second.Count); }
         else { remaining = new Dict<K, bool>(); }
-        Enumerable.CollectKeys<T, K>(second, keySelector, remaining, small, null, first);
+        Enumerable.CollectKeys<T, K>(second, keySelector, remaining!, small!, null, first);
         int version = first.GetVersion();
         int count = first.Count;
         for (int i = 0; i < count; i++) {
@@ -91,9 +91,9 @@ public partial class Enumerable {
                 small.RemoveAt(pos);
                 result.Add(item);
                 if (small.Count == 0) { break; }
-            } else if (remaining.Remove(key)) {
+            } else if (remaining!.Remove(key)) {
                 result.Add(item);
-                if (remaining.Count == 0) { break; }
+                if (remaining!.Count == 0) { break; }
             }
         }
         return result;

@@ -13,7 +13,7 @@ internal class JoinRows<K> {
     // 一对重复行直接存在对象里。第二个位置总大于 0，故 0 表示尚未重复。
     private int pairHead;
     private int pairTail;
-    private int[] links;
+    private int[] links = new int[0];
 
     public JoinRows(int count) {
         this.count = count;

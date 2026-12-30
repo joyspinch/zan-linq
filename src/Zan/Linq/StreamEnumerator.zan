@@ -10,9 +10,9 @@ internal struct StreamCursor<T> {
     int planVersion;
     int index;
     int passed;
-    int[] counts;
+    int[] counts = new int[0];
     bool done;
-    HashSet<T> seen;
+    HashSet<T> seen = new HashSet<T>();
     public T current;
 
     public StreamCursor(Stream<T> stream) {
@@ -40,8 +40,8 @@ internal struct StreamCursor<T> {
     }
 
     [AlwaysInline]
-    private bool Test(Predicate<T> predicate, T item) {
-        bool match = predicate(item);
+    private bool Test(Predicate<T>? predicate, T item) {
+        bool match = predicate!(item);
         this.CheckUnchanged();
         return match;
     }
@@ -53,7 +53,7 @@ internal struct StreamCursor<T> {
             return false;
         }
         if (stage.extraTakeWhilePreds != null) {
-            for (int i = 0; i < stage.extraTakeWhilePreds.Count; i = i + 1) {
+            for (int i = 0; i < stage.extraTakeWhilePreds!.Count; i = i + 1) {
                 if (!this.Test(stage.extraTakeWhilePreds[i], item)) { this.done = true; return false; }
             }
         }

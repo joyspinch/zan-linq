@@ -15,12 +15,12 @@ internal class OrderIndex {
         return bits < 0L ? bits ^ 9223372036854775807L : bits;
     }
 
-    internal static int[] Numeric(int[] small, long[] wide, bool desc) {
-        if (small != null) { return OrderIndex.NumericInt(small, desc); }
-        return OrderIndex.NumericLong(wide, desc);
+    internal static int[] Numeric(int[]? small, long[]? wide, bool desc) {
+        if (small != null) { return OrderIndex.NumericInt(small, desc)!; }
+        return OrderIndex.NumericLong(wide, desc)!;
     }
 
-    private static int[] NumericInt(int[] keys, bool desc) {
+    private static int[]? NumericInt(int[] keys, bool desc) {
         int n = keys.Length;
         Span<int> ks = new Span<int>((nint)keys, n);
         int previous = ks[0];
@@ -75,7 +75,7 @@ internal class OrderIndex {
                     hs[idx] = hs[idx] + 1;
                 }
             }
-            int[] buffer = null;
+            int[]? buffer = null;
             Span<int> bs = new Span<int>((nint)0, 0);
             bool hasOrder = false;
             for (int p = 0; p < 8; p = p + 1) {
@@ -109,7 +109,7 @@ internal class OrderIndex {
                         bs[dst] = row;
                         hs[cBase + d] = dst + 1;
                     }
-                    int[] swap = order; order = buffer; buffer = swap;
+                    int[] swap = order; order = buffer!; buffer = swap;
                     Span<int> sSwap = os; os = bs; bs = sSwap;
                 }
             }
@@ -132,7 +132,7 @@ internal class OrderIndex {
             hs8[d2] = hs8[d2] + 1;
             hs8[d3] = hs8[d3] + 1;
         }
-        int[] buf8 = null;
+        int[]? buf8 = null;
         Span<int> bs8 = new Span<int>((nint)0, 0);
         bool hasOrder8 = false;
         for (int p = 0; p < 4; p = p + 1) {
@@ -166,15 +166,15 @@ internal class OrderIndex {
                     bs8[dst] = row;
                     hs8[cBase + d] = dst + 1;
                 }
-                int[] swap = order; order = buf8; buf8 = swap;
+                int[] swap = order; order = buf8!; buf8 = swap;
                 Span<int> sSwap = os; os = bs8; bs8 = sSwap;
             }
         }
         return order;
     }
 
-    private static int[] NumericLong(long[] keys, bool desc) {
-        int n = keys.Length;
+    private static int[]? NumericLong(long[]? keys, bool desc) {
+        int n = keys!.Length;
         Span<long> ks = new Span<long>((nint)keys, n);
         long previous = ks[0];
         bool ordered = true;
@@ -227,7 +227,7 @@ internal class OrderIndex {
                     hs[idx] = hs[idx] + 1;
                 }
             }
-            int[] buffer = null;
+            int[]? buffer = null;
             Span<int> bs = new Span<int>((nint)0, 0);
             bool hasOrder = false;
             for (int p = 0; p < 16; p = p + 1) {
@@ -261,7 +261,7 @@ internal class OrderIndex {
                         bs[dst] = row;
                         hs[cBase + d] = dst + 1;
                     }
-                    int[] swap = order; order = buffer; buffer = swap;
+                    int[] swap = order; order = buffer!; buffer = swap;
                     Span<int> sSwap = os; os = bs; bs = sSwap;
                 }
             }
@@ -292,7 +292,7 @@ internal class OrderIndex {
             hs8[d6] = hs8[d6] + 1;
             hs8[d7] = hs8[d7] + 1;
         }
-        int[] buf8 = null;
+        int[]? buf8 = null;
         Span<int> bs8 = new Span<int>((nint)0, 0);
         bool hasOrder8 = false;
         for (int p = 0; p < 8; p = p + 1) {
@@ -326,7 +326,7 @@ internal class OrderIndex {
                     bs8[dst] = row;
                     hs8[cBase + d] = dst + 1;
                 }
-                int[] swap = order; order = buf8; buf8 = swap;
+                int[] swap = order; order = buf8!; buf8 = swap;
                 Span<int> sSwap = os; os = bs8; bs8 = sSwap;
             }
         }
@@ -369,7 +369,7 @@ internal class OrderIndex {
         return desc ? la >= lb : la <= lb;
     }
 
-    private static int[] TextSpan(Span<nint> kPtrs, Span<int> kLens, int n, bool desc) {
+    private static int[]? TextSpan(Span<nint> kPtrs, Span<int> kLens, int n, bool desc) {
         int start = 1;
         while (start < n && OrderIndex.TakeLeftPtr(
                 kPtrs[start - 1], kLens[start - 1],
@@ -457,7 +457,7 @@ internal class OrderIndex {
                 }
                 lo = hi;
             }
-            int[] swap = order; order = buffer; buffer = swap;
+            int[] swap = order; order = buffer!; buffer = swap;
             Span<int> sSwap = os; os = bs; bs = sSwap;
             width = n - width <= width ? n : width + width;
         }
@@ -479,6 +479,6 @@ internal class OrderIndex {
                 kLens[i] = s.Length;
             }
         }
-        return OrderIndex.TextSpan(kPtrs, kLens, n, desc);
+        return OrderIndex.TextSpan(kPtrs, kLens, n, desc)!;
     }
 }

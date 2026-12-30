@@ -239,7 +239,7 @@ public partial class Enumerable {
     }
 
     // In 和 Distinct 在遍历外层源时查找候选项，每次比较后都要验证仍在遍历的列表。
-    private static bool ContainsChecked<T>(List<T> src, T target, EqualityComparer<T> eq, List<T> outer, int outerVersion) {
+    private static bool ContainsChecked<T>(List<T> src, T target, EqualityComparer<T> eq, List<T>? outer, int outerVersion) {
         int n = src.Count;
         int version = src.GetVersion();
         for (int i = 0; i < n; i++) {

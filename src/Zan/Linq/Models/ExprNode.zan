@@ -12,9 +12,9 @@ public class ExprNode {
     // 成员/运算符/方法/参数名（按 Kind 取义）。
     public string Name;
     // 第一个操作数（接收方/函数体等）。
-    public ExprNode A;
+    public ExprNode? A;
     // 第二个操作数（右操作数/调用参数）。
-    public ExprNode B;
+    public ExprNode? B;
     // 常量负载类型：0 = int，1 = double，2 = string，3 = bool，
     // 4 = null（SQL NULL，访问者译 IS NULL / IS NOT NULL），5 = long。
     public int TVal;
@@ -23,7 +23,7 @@ public class ExprNode {
     // TVal=1 时的浮点值。
     public double DVal;
     // TVal=2 时的字符串值。
-    public string SVal;
+    public string? SVal;
     // TVal=3 时的布尔值。
     public bool BVal;
     // TVal=5 时的 64 位整数值。

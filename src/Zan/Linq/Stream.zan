@@ -7,13 +7,13 @@ namespace Zan.Linq;
 public class Stream<T> {
     public List<T> src;
     public List<Predicate<T>> filters;
-    public Predicate<T> takeWhilePred;
-    internal List<Predicate<T>> extraTakeWhilePreds;
+    public Predicate<T>? takeWhilePred;
+    internal List<Predicate<T>>? extraTakeWhilePreds;
     internal int revision;
     public int skipN;
     public int takeN;
     public bool distinct;
-    internal List<Stream<T>> prefix;
+    internal List<Stream<T>> prefix = new List<Stream<T>>();
     private bool alreadyDistinct;
 
     public Stream(List<T> src) {
@@ -39,8 +39,8 @@ public class Stream<T> {
         c.takeWhilePred = this.takeWhilePred;
         if (this.extraTakeWhilePreds != null) {
             c.extraTakeWhilePreds = new List<Predicate<T>>();
-            for (int i = 0; i < this.extraTakeWhilePreds.Count; i = i + 1) {
-                c.extraTakeWhilePreds.Add(this.extraTakeWhilePreds[i]);
+            for (int i = 0; i < this.extraTakeWhilePreds!.Count; i = i + 1) {
+                c.extraTakeWhilePreds!.Add(this.extraTakeWhilePreds[i]);
             }
         }
         c.skipN = this.skipN;
@@ -131,7 +131,7 @@ public class Stream<T> {
             if (this.extraTakeWhilePreds == null) {
                 this.extraTakeWhilePreds = new List<Predicate<T>>();
             }
-            this.extraTakeWhilePreds.Add(pred);
+            this.extraTakeWhilePreds!.Add(pred);
         }
         return this;
     }
