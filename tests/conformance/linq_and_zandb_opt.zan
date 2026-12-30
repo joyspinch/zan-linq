@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using Zan.Json;
 using Zan.Linq;
-using Zan.Data.ZanDb;
+using Zan.Cube;
 using Zan.Net.Http;
 
 class Program {
