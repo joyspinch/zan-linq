@@ -1,0 +1,4 @@
+
+namespace Zan.Linq;
+
+public delegate R ZipSelector<T1, T2, R>(T1 first, T2 second);

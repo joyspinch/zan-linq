@@ -1,0 +1,4 @@
+
+namespace Zan.Linq;
+
+public delegate double NumKeySelector<T>(T item);

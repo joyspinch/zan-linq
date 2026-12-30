@@ -1,0 +1,4 @@
+
+namespace Zan.Linq;
+
+public delegate string StrKeySelector<T>(T item);

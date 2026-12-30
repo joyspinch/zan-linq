@@ -1,0 +1,4 @@
+
+namespace Zan.Linq;
+
+public delegate R Selector<T, R>(T item);

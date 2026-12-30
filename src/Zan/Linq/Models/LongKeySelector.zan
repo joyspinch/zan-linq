@@ -1,0 +1,4 @@
+
+namespace Zan.Linq;
+
+public delegate long LongKeySelector<T>(T item);
